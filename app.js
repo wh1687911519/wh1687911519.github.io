@@ -1,7 +1,7 @@
 import {
-  React, createRoot, supportsWebGL2, requestedMode, FlatTree, Sparkles, chimes
+  React, createRoot, supportsWebGL2, FlatTree, Sparkles, chimes
 } from './core.js?v=mobile1';
-import { Gestures } from './gestures.js?v=mobile1';
+import { Gestures, prepareGestures, releasePreparation } from './gestures.js?v=mobile3';
 import { PhotoPanel, usePhotos } from './photos.js?v=mobile2';
 
 const { createElement: h, useState, useEffect, useCallback, useRef } = React;
@@ -113,13 +113,29 @@ function GestureGuide({ onStart, onCancel }) {
   ));
 }
 
-// Wait until a frame has completed before fading the temporary tree out.
-function FirstFrame({ useFrame, ready }) {
-  const pending = useRef(true);
-  useFrame(() => {
-    if (!pending.current) return;
-    pending.current = false;
-    requestAnimationFrame(ready);
+// One-way fallback for a lost context or sustained overload. Ignore launch,
+// background tabs and isolated long frames such as a camera permission prompt.
+function FrameMonitor({ useFrame, ready, fallback }) {
+  const stats = useRef({ first: true, elapsed: 0, slow: 0, count: 0 });
+  useFrame(({ gl }, dt) => {
+    const sample = stats.current;
+    if (sample.first) {
+      sample.first = false;
+      sample.start = performance.now();
+      requestAnimationFrame(() => {
+        if (gl.domElement.isConnected && !gl.getContext().isContextLost()) ready();
+      });
+    }
+    if (document.hidden || dt > 1 || performance.now() - sample.start < 2500) {
+      sample.elapsed = sample.slow = sample.count = 0;
+      return;
+    }
+    sample.elapsed += dt;
+    sample.count++;
+    if (sample.elapsed < 3) return;
+    sample.slow = sample.count / sample.elapsed < 9 ? sample.slow + 1 : 0;
+    sample.elapsed = sample.count = 0;
+    if (sample.slow >= 2) fallback();
   });
   return null;
 }
@@ -131,7 +147,9 @@ function App({ engineRequest, initialMode }) {
   const [mode, setMode] = useState(initialMode);
   const lite = mode === 'lite';
   const flat = mode === '2d';
-  const renderer = flat ? null : engine;
+  const preview = mode === 'preview';
+  const renderer = flat || preview ? null : engine;
+  const viewport = useRef(null);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState(gift.formed ? 'FORMED' : 'CHAOS');
   const speed = useRef(0);
@@ -156,8 +174,35 @@ function App({ engineRequest, initialMode }) {
   const ready = useCallback(() => setRendered(true), []);
   useEffect(() => {
     gift.controls.then(() => setOpen(true));
-    engineRequest.then(setEngine);
-  }, [engineRequest]);
+  }, []);
+  const fallback = useCallback(() => setMode('preview'), []);
+  React.useLayoutEffect(() => {
+    if (!preview) return;
+    document.documentElement.classList.add('economy');
+    gift.loading('圣诞树特效', false);
+    gift.resume();
+    setRendered(false);
+    setUpgraded(false);
+  }, [preview]);
+  useEffect(() => {
+    if (preview || flat) return;
+    // The event doesn't bubble. Listen during capture, even during initial setup.
+    const canvasArea = viewport.current;
+    canvasArea.addEventListener('webglcontextlost', fallback, true);
+    return () => canvasArea.removeEventListener('webglcontextlost', fallback, true);
+  }, [preview, flat, fallback]);
+  useEffect(() => {
+    if (preview || flat || rendered) return;
+    let active = true;
+    const timer = setTimeout(fallback, 45000);
+    engineRequest.then(module => {
+      if (active) module ? setEngine(module) : fallback();
+    });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [engineRequest, preview, flat, rendered, fallback]);
   useEffect(() => {
     if (!flat || rendered) return;
     const frame = requestAnimationFrame(ready);
@@ -169,13 +214,13 @@ function App({ engineRequest, initialMode }) {
     gift.showControls();
   }, [open]);
   React.useLayoutEffect(() => {
-    if (!open || upgraded) return;
+    if (!open) return;
     gift.formed = formed;
-    if (rendered && grab == null) {
+    if (rendered && !preview && !upgraded && grab == null) {
       gift.ready();
       setUpgraded(true);
     }
-  }, [open, rendered, upgraded, formed, grab]);
+  }, [open, rendered, upgraded, formed, grab, preview]);
   useEffect(() => {
     if (!open || upgraded || flat) return;
     const images = photos.urls.slice(0,12).map(url => {
@@ -202,6 +247,7 @@ function App({ engineRequest, initialMode }) {
     setPanel(false);
     setStatus('');
     setGestureMode('guide');
+    prepareGestures();
   }
 
   useEffect(() => {
@@ -243,28 +289,30 @@ function App({ engineRequest, initialMode }) {
   }, [open, flat, guide]);
 
   const scene = flat ? h(FlatTree, { urls: photos.urls }) : !renderer ? null :
-    h(SceneBoundary, { onFailure: () => { stopCamera(); setMode('2d'); } },
+    h(SceneBoundary, { onFailure: fallback },
       h(renderer.Canvas, {
-        dpr: [1, Math.min(devicePixelRatio || 1, lite || mobile ? 1.25 : 1.5)],
-        gl: { toneMapping: renderer.toneMapping, antialias: !lite, powerPreference: 'high-performance',
-          stencil: false, preserveDrawingBuffer: false },
-        onCreated: ({ gl }) => { if (lite) gl.toneMappingExposure = 1.15; }
+        dpr: [1, Math.min(devicePixelRatio || 1, lite ? 1 : mobile ? 1.25 : 1.5)],
+        gl: { toneMapping: renderer.toneMapping, antialias: !lite && !mobile, alpha: false,
+          powerPreference: lite ? 'default' : 'high-performance', stencil: false },
+        onCreated: ({ gl }) => {
+          if (lite) gl.toneMappingExposure = 1.15;
+        }
       }, h(renderer.Tree, { sceneState: state, rotationSpeed: speed, photoTextures: photos.textures,
         grabbed: upgraded ? grab : null, onGrab: setGrab, handRef: upgraded ? hand : null, lite }),
-      !rendered && h(FirstFrame, { useFrame: renderer.useFrame, ready }))
+      h(FrameMonitor, { useFrame: renderer.useFrame, ready, fallback }))
     );
 
   const cameraLabel = camera ? '关闭手势和相机' : '开启相机手势控制';
   const musicLabel = music.playing ? '暂停背景音乐' : '播放背景音乐';
   return h('main', null,
-    h('div', { className: 'scene', 'aria-hidden': !open }, scene),
-    open && !reducedMotion && h(Sparkles),
+    h('div', { className: 'scene', ref: viewport, 'aria-hidden': !open }, scene),
+    open && !reducedMotion && mode === 'full' && h(Sparkles),
     open && guide && !flat && h(GestureGuide, {
       onStart: () => setGestureMode('active'),
-      onCancel: () => setGestureMode('off')
+      onCancel: () => { releasePreparation(); setGestureMode('off'); }
     }),
     open && camera && !flat && h(Gestures, { onGesture: setState, onMove: setSpeed, onStatus: setStatus,
-      onStop: stopCamera, hand, grabbed, debug }),
+      onStop: stopCamera, hand, grabbed, debug, economy: lite || preview }),
     open && h(React.Fragment, null,
       !flat && h('button', {
         className: 'round hand', title: cameraLabel, 'aria-label': cameraLabel, 'aria-pressed': camera,
@@ -288,24 +336,13 @@ function App({ engineRequest, initialMode }) {
   );
 }
 
-async function loadEngine() {
-  try {
-    return await import('./scene.js?v=mobile2');
-  } catch {
-    // Retry once with a fresh module URL. The canvas remains fully interactive.
-    try { return await import('./scene.js?v=mobile2-retry'); }
-    catch { return null; }
-  }
-}
-
 async function mount() {
-  const mode = requestedMode();
-  const flat = mode === '2d' || !supportsWebGL2();
-  const engineRequest = flat ? Promise.resolve(null) : loadEngine();
+  const boot = window.treeBoot;
+  const mode = boot.loading && !supportsWebGL2() ? 'preview' : boot.mode;
   await gift.started;
   createRoot(document.getElementById('root')).render(
     h(SceneBoundary, { onFailure: gift.failed },
-      h(App, { engineRequest, initialMode: flat ? '2d' : mode }))
+      h(App, { engineRequest: boot.engine, initialMode: mode }))
   );
 }
 
