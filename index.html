@@ -18,15 +18,15 @@
     <script type="importmap">
       {
         "imports": {
-          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/core.js?v=mobile1": "./core.js?v=mobile1"
+          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@179d43593b7b4e505012781393f150471bb6aae6/core.js?v=mobile1": "./core.js?v=mobile1"
         },
         "integrity": {
-          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/vision.js": "sha256-2nlfHypXm771AvzGRJhBMcE4jHFKIiuCTVImRq7DEcQ=",
-          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/scene.js": "sha256-AA/vtF+PTocrgaeI1eLHHVjFXzT/ITFSy7jku56iNbc="
+          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@179d43593b7b4e505012781393f150471bb6aae6/vision.js": "sha256-2nlfHypXm771AvzGRJhBMcE4jHFKIiuCTVImRq7DEcQ=",
+          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@179d43593b7b4e505012781393f150471bb6aae6/scene.js": "sha256-wZZ4JAVCo7b/ZIl5gGkvPWM/TyhAlLrYtxHA7N0IaUM="
         }
       }
     </script>
-    <link rel="modulepreload" href="./app.js?v=mobile5" />
+    <link rel="modulepreload" href="./app.js?v=mobile6" />
     <link rel="modulepreload" href="./core.js?v=mobile1" />
     <link rel="modulepreload" href="./gestures.js?v=mobile5" />
     <link rel="modulepreload" href="./photos.js?v=mobile2" />
@@ -34,7 +34,7 @@
       // Both copies of the renderer must share the local React instance.
       // Update the pinned mirror and import map together when changing scene.js.
       function withMirror(local, file, delay) {
-        const mirror = 'https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/';
+        const mirror = 'https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@179d43593b7b4e505012781393f150471bb6aae6/';
         if (!Promise.any || location.hostname !== 'wh1687911519.github.io' ||
             (file === 'scene.js' && (!HTMLScriptElement.supports?.('importmap') ||
               navigator.connection?.saveData))) return local;
@@ -55,17 +55,14 @@
       }
       window.treeBoot = (() => {
         const params = new URLSearchParams(location.search);
-        const cores = navigator.hardwareConcurrency || 8;
-        const memory = navigator.deviceMemory || 8;
+        // Memory and core counts are coarse browser estimates. Let actual frame
+        // times decide whether this device needs a lower rendering budget.
         const forcedLite = ['safe','compat','lite'].some(key => params.has(key));
-        const constrained = memory <= 4 || cores <= 4;
-        const preview = !window.WebGL2RenderingContext ||
-          (!forcedLite && (memory <= 2 || cores <= 2));
-        const mode = params.has('2d') ? '2d' : preview ? 'preview' :
-          (forcedLite || constrained) ? 'lite' : 'full';
+        const mode = params.has('2d') ? '2d' : !window.WebGL2RenderingContext ? 'preview' :
+          forcedLite ? 'lite' : 'full';
         const loading = mode === 'full' || mode === 'lite';
         if (mode !== 'full') document.documentElement.classList.add('economy');
-        const engine = loading ? withMirror(import('./scene.js?v=mobile3'), 'scene.js', 3000)
+        const engine = loading ? withMirror(import('./scene.js?v=mobile6'), 'scene.js', 3000)
           .catch(() => null) : Promise.resolve(null);
         let vision;
         const loadVision = () => {
@@ -174,6 +171,17 @@
       50%{opacity:1}
       }
       #xmas-gift .brand{position:relative;z-index:5;margin:0;font-size:11px;letter-spacing:8px;text-indent:8px;color:#e8e0c8ab;transition:opacity .25s ease}
+      #quality-note {
+        position: absolute; z-index: 5; left: 12px; right: 12px;
+        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        color: #c4beab; font-size: 12px; letter-spacing: .04em; line-height: 1.65; text-align: center;
+        text-shadow: 0 1px 4px #010704; transition: opacity .25s ease;
+      }
+      #quality-note span { display: inline-block }
+      #xmas-gift.opening #quality-note { opacity: 0 }
+      @media (max-height: 500px) {
+        #quality-note { bottom: calc(6px + env(safe-area-inset-bottom, 0px)) }
+      }
       #xmas-gift .sparks{position:fixed;top:0;right:0;bottom:0;left:0;z-index:6;pointer-events:none}
       #xmas-gift.opening .env-img,#xmas-gift.opening .glow,#xmas-gift.opening .rays,#xmas-gift.opening .floor,#xmas-gift.opening .ring,#xmas-gift.opening .ring2,#xmas-gift.opening .stars,#xmas-gift.opening .hint,#xmas-gift.opening .brand{animation:none;opacity:0}
       @media (prefers-reduced-motion: reduce){#xmas-gift .env-img,#xmas-gift .glow,#xmas-gift .rays,#xmas-gift .floor,#xmas-gift .ring,#xmas-gift .ring2,#xmas-gift .star,#xmas-gift .hint{animation:none}
@@ -342,7 +350,7 @@
       <small>首次加载时间较长</small>
     </div>
     <audio id="sound" src="./bgm.mp3" loop preload="none" hidden></audio>
-    <div id="xmas-gift" role="button" tabindex="0" aria-label="拆开信封">
+    <div id="xmas-gift" role="button" tabindex="0" aria-label="拆开信封" aria-describedby="quality-note">
       <div class="bg"></div>
       <div class="glow"></div>
       <div class="rays"></div>
@@ -357,6 +365,7 @@
       </div>
       <p class="hint">轻触拆开信封</p>
       <p class="brand">油果子</p>
+      <p id="quality-note"><span>画质会自动调整，</span><span>不同设备的显示效果可能略有差异</span></p>
       <canvas class="sparks" aria-hidden="true"></canvas>
       <noscript>请启用 JavaScript 后重新打开礼物。</noscript>
     </div>
@@ -653,7 +662,8 @@
           cover.setAttribute('aria-hidden','true');
           cover.tabIndex = -1;
           setTimeout(() => cover.classList.add('fading'), 1120);
-          setTimeout(start, 1000);
+          // Let the first opening frame paint, then initialize 3D under the envelope.
+          requestAnimationFrame(() => requestAnimationFrame(start));
           setTimeout(done, 1950);
         }
       }
@@ -676,6 +686,6 @@
     })();
 
     </script>
-    <script type="module" async src="./app.js?v=mobile5" onerror="window.gift.failed()"></script>
+    <script type="module" async src="./app.js?v=mobile6" onerror="window.gift.failed()"></script>
   </body>
 </html>

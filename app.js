@@ -115,7 +115,7 @@ function GestureGuide({ onStart, onCancel }) {
 
 // One-way fallback for a lost context or sustained overload. Ignore launch,
 // background tabs and isolated long frames such as a camera permission prompt.
-function FrameMonitor({ useFrame, ready, fallback }) {
+function FrameMonitor({ useFrame, ready, onSlow }) {
   const stats = useRef({ first: true, elapsed: 0, slow: 0, count: 0 });
   useFrame(({ gl }, dt) => {
     const sample = stats.current;
@@ -135,7 +135,11 @@ function FrameMonitor({ useFrame, ready, fallback }) {
     if (sample.elapsed < 3) return;
     sample.slow = sample.count / sample.elapsed < 9 ? sample.slow + 1 : 0;
     sample.elapsed = sample.count = 0;
-    if (sample.slow >= 2) fallback();
+    if (sample.slow >= 2) {
+      sample.slow = 0;
+      sample.start = performance.now();
+      onSlow();
+    }
   });
   return null;
 }
@@ -146,6 +150,8 @@ function App({ engineRequest, initialMode }) {
   const [upgraded, setUpgraded] = useState(false);
   const [mode, setMode] = useState(initialMode);
   const lite = mode === 'lite';
+  const balanced = mode === 'balanced';
+  const economy = balanced || lite || mode === 'preview';
   const flat = mode === '2d';
   const preview = mode === 'preview';
   const renderer = flat || preview ? null : engine;
@@ -176,9 +182,16 @@ function App({ engineRequest, initialMode }) {
     gift.controls.then(() => setOpen(true));
   }, []);
   const fallback = useCallback(() => setMode('preview'), []);
+  // Keep the camera, photos, decorations and particle positions in the same scene
+  // on the first slowdown. Only persistent overload or context loss needs Canvas 2D.
+  const onSlow = useCallback(() => {
+    setMode(current => current === 'full' ? 'balanced' : 'preview');
+  }, []);
+  React.useLayoutEffect(() => {
+    if (economy) document.documentElement.classList.add('economy');
+  }, [economy]);
   React.useLayoutEffect(() => {
     if (!preview) return;
-    document.documentElement.classList.add('economy');
     gift.loading('圣诞树特效', false);
     gift.resume();
     setRendered(false);
@@ -214,8 +227,7 @@ function App({ engineRequest, initialMode }) {
     gift.showControls();
   }, [open]);
   React.useLayoutEffect(() => {
-    if (!open) return;
-    gift.formed = formed;
+    if (open) gift.formed = formed;
     if (rendered && !preview && !upgraded && grab == null) {
       gift.ready();
       setUpgraded(true);
@@ -291,15 +303,15 @@ function App({ engineRequest, initialMode }) {
   const scene = flat ? h(FlatTree, { urls: photos.urls }) : !renderer ? null :
     h(SceneBoundary, { onFailure: fallback },
       h(renderer.Canvas, {
-        dpr: [1, Math.min(devicePixelRatio || 1, lite ? 1 : mobile ? 1.25 : 1.5)],
-        gl: { toneMapping: renderer.toneMapping, antialias: !lite && !mobile, alpha: false,
+        dpr: [1, Math.min(devicePixelRatio || 1, economy ? 1 : mobile ? 1.25 : 1.5)],
+        gl: { toneMapping: renderer.toneMapping, antialias: !lite, alpha: false,
           powerPreference: lite ? 'default' : 'high-performance', stencil: false },
         onCreated: ({ gl }) => {
           if (lite) gl.toneMappingExposure = 1.15;
         }
       }, h(renderer.Tree, { sceneState: state, rotationSpeed: speed, photoTextures: photos.textures,
-        grabbed: upgraded ? grab : null, onGrab: setGrab, handRef: upgraded ? hand : null, lite }),
-      h(FrameMonitor, { useFrame: renderer.useFrame, ready, fallback }))
+        grabbed: upgraded ? grab : null, onGrab: setGrab, handRef: upgraded ? hand : null, lite, reduceEffects: balanced }),
+      h(FrameMonitor, { useFrame: renderer.useFrame, ready, onSlow }))
     );
 
   const cameraLabel = camera ? '关闭手势和相机' : '开启相机手势控制';
@@ -312,7 +324,7 @@ function App({ engineRequest, initialMode }) {
       onCancel: () => { releasePreparation(); setGestureMode('off'); }
     }),
     open && camera && !flat && h(Gestures, { onGesture: setState, onMove: setSpeed, onStatus: setStatus,
-      onStop: stopCamera, hand, grabbed, debug, economy: lite || preview }),
+      onStop: stopCamera, hand, grabbed, debug, economy }),
     open && h(React.Fragment, null,
       !flat && h('button', {
         className: 'round hand', title: cameraLabel, 'aria-label': cameraLabel, 'aria-pressed': camera,
