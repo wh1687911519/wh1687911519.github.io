@@ -15,12 +15,44 @@
     <meta property="og:image" content="https://wh1687911519.github.io/share-1200x630.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <link rel="modulepreload" href="./app.js?v=mobile3" />
+    <script type="importmap">
+      {
+        "imports": {
+          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/core.js?v=mobile1": "./core.js?v=mobile1"
+        },
+        "integrity": {
+          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/scene.js": "sha256-AA/vtF+PTocrgaeI1eLHHVjFXzT/ITFSy7jku56iNbc="
+        }
+      }
+    </script>
+    <link rel="modulepreload" href="./app.js?v=mobile4" />
     <link rel="modulepreload" href="./core.js?v=mobile1" />
-    <link rel="modulepreload" href="./gestures.js?v=mobile3" />
+    <link rel="modulepreload" href="./gestures.js?v=mobile4" />
     <link rel="modulepreload" href="./photos.js?v=mobile2" />
     <script>
-      // Fetch the renderer alongside the controls. Keep one promise even on a failed request.
+      // Both copies of the renderer must share the local React instance.
+      // Update the pinned mirror and import map together when changing scene.js.
+      function loadScene() {
+        const local = import('./scene.js?v=mobile3');
+        if (!HTMLScriptElement.supports?.('importmap') || !Promise.any ||
+            location.hostname !== 'wh1687911519.github.io' || navigator.connection?.saveData) {
+          return local.catch(() => null);
+        }
+        // Normal connections fetch only one copy. A stalled route can still finish first.
+        let timer;
+        const backup = new Promise(resolve => {
+          let launched = false;
+          const launch = () => {
+            if (launched) return;
+            launched = true;
+            clearTimeout(timer);
+            resolve(import('https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/scene.js'));
+          };
+          timer = setTimeout(launch, 3500);
+          local.catch(launch);
+        });
+        return Promise.any([local, backup]).catch(() => null).finally(() => clearTimeout(timer));
+      }
       window.treeBoot = (() => {
         const params = new URLSearchParams(location.search);
         const cores = navigator.hardwareConcurrency || 8;
@@ -33,8 +65,7 @@
           (forcedLite || constrained) ? 'lite' : 'full';
         const loading = mode === 'full' || mode === 'lite';
         if (mode !== 'full') document.documentElement.classList.add('economy');
-        return { mode, loading, engine: loading ?
-          import('./scene.js?v=mobile3').catch(() => null) : Promise.resolve(null) };
+        return { mode, loading, engine: loading ? loadScene() : Promise.resolve(null) };
       })();
     </script>
     <style>
@@ -635,6 +666,6 @@
     })();
 
     </script>
-    <script type="module" async src="./app.js?v=mobile3" onerror="window.gift.failed()"></script>
+    <script type="module" async src="./app.js?v=mobile4" onerror="window.gift.failed()"></script>
   </body>
 </html>

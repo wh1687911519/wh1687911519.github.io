@@ -5,38 +5,119 @@ const assets = './hand-v1';
 let preparation;
 let initializing = Promise.resolve();
 
-// The model and the selected WebAssembly file are the two large transfers.
-// Report only measured download progress. Older browsers can omit stream APIs.
-async function decompress(path, signal, progress) {
+// Immutable copies of the public assets in hand-v1. Never send camera data or
+// photos to a mirror. Verify the complete bytes before caching or running them.
+const revision = 'af33a52dda23f19285eb6ec22b0dac6afadc44e6';
+const mirrors = ['cdn', 'fastly'].map(host =>
+  `https://${host}.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@${revision}/hand-v1/`);
+const manifest = {
+  'gesture_recognizer.task.gz': [6320973, 'tD0GVG6s9EjHlY9YeMtIJy9Ms6Z/LpvD3TJbnvEFP4I='],
+  'vision_wasm_internal.wasm.gz': [2648452, 'VZymqWlKbfNVWBpYiglqGKFvQ6h+NxxKg6G8ff1O5Zk='],
+  'vision_wasm_nosimd_internal.wasm.gz': [2644506, '8KH0QzGvNEvDMC2RVa6T6vaKQtvOUToPnp/j71wv6XM='],
+  'vision_wasm_internal.js': [205745, 'anNgKhRIQpdpDmnXFuaDNBtipf3o9d69543iZRy2m74='],
+  'vision_wasm_nosimd_internal.js': [205752, '7OmsH0G5M0CwhoJRTKKRQx/3CEyFjK9kVeZbDGw+txc=']
+};
+
+async function verified(bytes, hash) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return btoa(String.fromCharCode(...new Uint8Array(digest))) === hash;
+}
+
+// Bound concurrency on phones and retry just a stalled range on the next route.
+async function downloadParts(name, size, signal, report) {
+  const data = new Uint8Array(size);
+  const step = 768 * 1024;
+  let next = 0, received = 0, failed = false;
+  async function worker() {
+    while (!failed && next < size && !signal.aborted) {
+      const start = next;
+      next += step;
+      const end = Math.min(next, size);
+      for (const base of [...mirrors, assets + '/']) {
+        const part = new AbortController();
+        const abort = () => part.abort();
+        signal.addEventListener('abort', abort, { once: true });
+        const timer = setTimeout(abort, 12000);
+        try {
+          const headers = size > step ? { Range: `bytes=${start}-${end - 1}` } : {};
+          const response = await fetch(base + name, { headers, signal: part.signal,
+            credentials: 'omit', referrerPolicy: 'no-referrer' });
+          if (!response.ok || (size > step && response.status !== 206)) throw new Error('Range unavailable');
+          const chunk = await response.arrayBuffer();
+          if (chunk.byteLength !== end - start) throw new Error('Incomplete range');
+          data.set(new Uint8Array(chunk), start);
+          received += chunk.byteLength;
+          report(received);
+          break;
+        } catch (error) {
+          if (signal.aborted || base === assets + '/') {
+            failed = true;
+            throw error;
+          }
+        } finally {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', abort);
+          part.abort();
+        }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: size > 3000000 ? 3 : 2 }, worker));
+  if (signal.aborted || received !== size) throw new Error('Interrupted download');
+  return data;
+}
+
+async function asset(path, signal, progress) {
+  const name = path.split('/').pop();
+  const [size, hash] = manifest[name];
+  const report = received => {
+    progress.received[name] = received;
+    const total = Object.values(progress.received).reduce((n, bytes) => n + bytes, 0);
+    if (!progress.total) return;
+    const percent = Math.floor(100 * total / progress.total);
+    if (percent !== progress.percent) {
+      progress.percent = percent;
+      progress.update?.(percent);
+    }
+  };
+  let cache;
+  try {
+    cache = await caches.open('christmas-hand-v1');
+    const hit = await cache.match(path);
+    if (hit) {
+      const bytes = new Uint8Array(await hit.arrayBuffer());
+      if (await verified(bytes, hash)) { report(size); return bytes; }
+    }
+  } catch { /* Private browsing may disable persistent storage. */ }
+  if (signal.aborted) throw new Error('Cancelled');
+  if (location.hostname === 'wh1687911519.github.io' && window.crypto?.subtle) {
+    try {
+      const bytes = await downloadParts(name, size, signal, report);
+      if (await verified(bytes, hash)) {
+        cache?.put(path, new Response(bytes)).catch(() => {});
+        return bytes;
+      }
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+  }
+  // Hosts without range support can serve the original files directly.
   const response = await fetch(path, { cache: 'force-cache', signal });
   if (!response.ok) throw new Error('Download failed: ' + response.status);
-  let stream = response.body;
-  if (response.headers.get('Content-Encoding') === 'gzip') return response.arrayBuffer();
-  const length = Number(response.headers.get('Content-Length'));
-  if (stream?.pipeThrough && length && typeof TransformStream !== 'undefined') {
-    progress.total += length;
-    progress.files++;
-    stream = stream.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        progress.received += chunk.byteLength;
-        if (progress.files === 2) {
-          const percent = Math.floor(100 * progress.received / progress.total);
-          if (progress.percent !== percent) {
-            progress.percent = percent;
-            progress.update?.(percent);
-          }
-        }
-        controller.enqueue(chunk);
-      }
-    }));
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (window.crypto?.subtle && !await verified(bytes, hash)) throw new Error('Invalid asset');
+  report(size);
+  return bytes;
+}
+
+async function decompress(path, signal, progress) {
+  const bytes = await asset(path, signal, progress);
+  if (typeof DecompressionStream !== 'undefined') {
+    const stream = new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).arrayBuffer();
   }
-  if (stream?.pipeThrough && typeof DecompressionStream !== 'undefined') {
-    return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  }
-  // Older phones use the same local, compressed assets.
   const { gunzipSync } = await import('./hand-v1/fflate.js');
-  const data = await (stream ? new Response(stream) : response).arrayBuffer();
-  return gunzipSync(new Uint8Array(data)).buffer;
+  return gunzipSync(bytes).buffer;
 }
 
 async function resources(signal, progress) {
@@ -44,33 +125,36 @@ async function resources(signal, progress) {
   const model = decompress(assets + '/gesture_recognizer.task.gz', signal, progress);
   const runtime = library.then(async vision => {
     const files = await vision.FilesetResolver.forVisionTasks(assets);
-    if (!document.querySelector('link[href="' + files.wasmLoaderPath + '"]')) {
-      const preload = document.createElement('link');
-      preload.rel = 'preload';
-      preload.as = 'script';
-      preload.crossOrigin = 'anonymous';
-      preload.href = files.wasmLoaderPath;
-      document.head.appendChild(preload);
-    }
-    const bytes = await decompress(files.wasmBinaryPath + '.gz', signal, progress);
-    return { files, wasm: new Blob([bytes], { type: 'application/wasm' }) };
+    const binary = files.wasmBinaryPath + '.gz';
+    progress.total = ['gesture_recognizer.task.gz', binary, files.wasmLoaderPath]
+      .reduce((sum, path) => sum + manifest[path.split('/').pop()][0], 0);
+    const [bytes, script] = await Promise.all([
+      decompress(binary, signal, progress), asset(files.wasmLoaderPath, signal, progress)
+    ]);
+    return { wasm: new Blob([bytes], { type: 'application/wasm' }),
+      loader: new Blob([script], { type: 'text/javascript' }) };
   });
-  const [vision, buffer, { files, wasm }] = await Promise.all([library, model, runtime]);
-  return { vision, files, wasm, modelAssetBuffer: new Uint8Array(buffer) };
+  const [vision, buffer, { loader, wasm }] = await Promise.all([library, model, runtime]);
+  return { vision, loader, wasm, modelAssetBuffer: new Uint8Array(buffer) };
 }
 
 // Warming the guide never opens a camera. Reuse one request across quick toggles.
 export function prepareGestures() {
   if (!preparation) {
     const controller = new AbortController();
-    const progress = { files: 0, total: 0, received: 0 };
+    const progress = { total: 0, received: {} };
     const timeout = setTimeout(() => controller.abort(), 120000);
     const request = { controller, progress };
-    request.ready = resources(controller.signal, progress).catch(() => {
+    const cancelled = new Promise(resolve => {
+      controller.signal.addEventListener('abort', () => resolve(null), { once: true });
+    });
+    request.ready = Promise.race([resources(controller.signal, progress), cancelled]).catch(() => {
       controller.abort();
-      if (preparation === request) preparation = null;
       return null;
-    }).finally(() => clearTimeout(timeout));
+    }).finally(() => {
+      clearTimeout(timeout);
+      if (controller.signal.aborted && preparation === request) preparation = null;
+    });
     preparation = request;
   }
   return preparation;
@@ -86,9 +170,9 @@ export function releasePreparation() {
 function createDetector(resources, economy, cancelled) {
   const start = async () => {
     if (cancelled()) return;
-    const { vision, files, wasm, modelAssetBuffer } = resources;
+    const { vision, loader, wasm, modelAssetBuffer } = resources;
     const url = URL.createObjectURL(wasm);
-    const paths = { ...files, wasmBinaryPath: url };
+    const paths = { wasmLoaderPath: URL.createObjectURL(loader), wasmBinaryPath: url };
     const create = delegate => vision.GestureRecognizer.createFromOptions(paths, {
       baseOptions: { modelAssetBuffer, delegate }, runningMode: 'VIDEO', numHands: 1
     });
@@ -100,6 +184,7 @@ function createDetector(resources, economy, cancelled) {
         return await create('CPU');
       }
     } finally {
+      URL.revokeObjectURL(paths.wasmLoaderPath);
       URL.revokeObjectURL(url);
     }
   };
