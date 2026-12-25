@@ -1,4 +1,4 @@
-import { React, FilesetResolver, GestureRecognizer, DrawingUtils } from './scene.js';
+import { React } from './core.js?v=mobile1';
 
 const { createElement: h, useRef, useEffect } = React;
 const wasm = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm';
@@ -65,6 +65,7 @@ export function Gestures({ onGesture, onMove, onStatus, onStop, hand, grabbed, d
   const overlay = useRef(null);
   useEffect(() => {
     const player = video.current;
+    let GestureRecognizer, DrawingUtils;
     const track = trackHands({ onGesture, onMove, hand, grabbed });
     let stopped = false, detector, stream, frame, previous = 0, drawing;
 
@@ -117,7 +118,10 @@ export function Gestures({ onGesture, onMove, onStatus, onStop, hand, grabbed, d
       }
       try {
         onStatus('正在加载手势识别…');
-        const files = await FilesetResolver.forVisionTasks(wasm);
+        const vision = await import('./vision.js?v=mobile1');
+        if (stopped) return;
+        ({ GestureRecognizer, DrawingUtils } = vision);
+        const files = await vision.FilesetResolver.forVisionTasks(wasm);
         if (stopped) return;
         detector = await GestureRecognizer.createFromOptions(files, {
           baseOptions: { modelAssetPath: model, delegate: 'GPU' },
@@ -131,7 +135,7 @@ export function Gestures({ onGesture, onMove, onStatus, onStop, hand, grabbed, d
         player.srcObject = stream;
         await player.play();
         if (stopped) return;
-        onStatus('张手散开 · 握拳聚拢');
+        onStatus('左右移手 · 旋转圣诞树');
         frame = requestAnimationFrame(sample);
       } catch {
         if (!stopped) onStop(detector ? '相机未开启，可拖动旋转' : '手势不可用，可拖动旋转');

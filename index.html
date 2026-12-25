@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
     <meta name="googlebot" content="noindex, nofollow" />
     <meta name="baiduspider" content="noindex, nofollow" />
-    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="icon" type="image/png" href="./favicon.png" sizes="48x48" />
     <meta name="theme-color" content="#03060f" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="油果子 · 有你一份圣诞礼物" />
@@ -15,8 +15,10 @@
     <meta property="og:image" content="https://wh1687911519.github.io/share-1200x630.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <link rel="preload" href="./envelope.webp" as="image" fetchpriority="high" />
-    <link rel="modulepreload" href="./scene.js" />
+    <link rel="modulepreload" href="./app.js?v=mobile1" />
+    <link rel="modulepreload" href="./core.js?v=mobile1" />
+    <link rel="modulepreload" href="./gestures.js?v=mobile1" />
+    <link rel="modulepreload" href="./photos.js?v=mobile1" />
     <style>
       :root {
         color-scheme: dark;
@@ -29,10 +31,21 @@
       button { font: inherit; color: inherit; cursor: pointer; padding: 0; -webkit-tap-highlight-color: transparent }
       button:focus-visible, a:focus-visible, #xmas-gift:focus-visible { outline: 2px solid #fff2bf; outline-offset: 3px }
       #xmas-gift:focus-visible { outline-offset: -6px }
-      #xmas-gift[aria-busy] { cursor: progress }
-      #xmas-gift .retry { color: #ffe0aa; z-index: 5; font-size: 14px; text-underline-offset: 5px }
-      #xmas-gift .preview { background: center / contain no-repeat url("data:image/webp;base64,UklGRmoEAABXRUJQVlA4WAoAAAAQAAAAOwAAMQAAQUxQSP8BAAABkCsAkCFZtYOz79m2bdu27ciMjMi2I9u2bVtnDiro2t55XT8QERMAog6cW1TlVPlVfQk9NlSxyF+pOzp26ecDgNydhw8qrntTatjA2vXqlGsyYtmRwVIF/iIiTgaAmH67diweFB1Yjkp91yShmIWIeFTCV+MiiuMAQmutfJVwblKYVEj+mr02frNQ/rrPnzngIXE5r15owcdsvDbKKFIud4l6lev1nLHx3MsEFwN/EeQPIPKGgOe0xmcS7bRrJ44mZP1OQRu9/x4nA/tc4dis61moZmZpidCyIzc7qHYTKrj52lcJGVmo+EBqposcZ1FTkOV6qqrF4iSVP4HFE0Mw2r1l8SNe8MEWFhklBYBpLLAh1YlHX6p8NovpVPQXFusouMTipJ81LJ6Z1AQWf3JTzVnYVajCyRywC5XrJ4vJVOQLFodDCdjPwqlAzWOB9ag+PEZRbV0WG6j8/1hso6I+sXgXSRi3WdzVCZjH4ks01ZaFVYEazgJ7Uk1cFvOp/EksTlKRn1j8iCFCnqlmfXtwZvd4k4C56li/nxyc36dyrA6S3VX4eGPf4rFtK+Y2IeC6/8H6+ej4+tkDmq2tBJ6XzvTC+nJ169TOlXIYIIbm8i73H7n0d+fXT7nROAYUDX4t2MlfHx1fOaFVyQgAaAnqLn93aE7nSoViDOBoRAFHAFZQOCBEAgAAEA4AnQEqPAAyAD7VWKJNKCSioi4W3VEAGolnANEO9PYFdgLk5dOlcaQ3i4VEn+byc82WZJ4k5MI/JiMl/rqe+vg0XgxS0mUKR6Isi6075lRTp2EzIj3W5uHEDklXfJ2sXy2jmLPlz/mP8Ky7quP0krXhDYtLbvEEAAD+2S1B2sHCfxf1jpkBwwOHTYldhmk8n/6DvkcEFaO6TeE9duxSo3l+SHioAdI+22NmcPz0PoFO13HXFGtQPYyy94jaHXgp0i7enV/7XkicbQ87k4oHBFJhhVaRk9uA7qsk1BZvtb3i4gmb8C7Zxjd9IuVeeoiYaExfDcD0aP+a7KPma+PgTEljWnVO6Frd+RWSHke6pP48Ng5pWvSp+Avi9XyizwU33nxCld44Zcv1zwcHKTdzTCKXSdk65r8miBKVEKEmnhcwjKtztzsgOF41BxJpoA0rPIj/8Rh/lefW7ae4KpDCoEzzmpgJjfphA0fBDjADBkl5zhKF2PQ7p2EjMa9HDOF66VKjqxIT620+DHYWVlfcQcRSB5+7f/Vfy0Dc9lMeu2lthkOLoweoJURDJ8l8Oax3IWYSunhp2TVsycS9UW6xpnxYDB2NRmaxj8fNyCOdANBh/fyFAR4tZiisj9+U7/RoYvEztNcM1yaMZFR2TzR2iOiaRVARgLxIsbrP3nxVrM5V+9qDQSKKjl7Ra53NcO9n4lCXRTRKvy4DyZd4c/Gm7+ZaXM61bgYUOxf2zk/TBuuVFrKMn6UoNp+cFI9T0D9NtCUAAA==") }
-      #xmas-gift{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px, 4.5vh, 30px);overflow:hidden;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transform-origin:50% 46%;will-change:opacity,filter;transition:opacity 1.4s cubic-bezier(.4,0,.2,1),filter 1.4s ease}
+      #quick { position:fixed; inset:0; z-index:2; opacity:1; transition:opacity .48s ease;
+        background: radial-gradient(ellipse 65% 28% at 50% 83%,#713e163b,transparent),
+                    radial-gradient(ellipse at center,#0c2029,#030911 64%,#010204); }
+      #quick.ready { opacity:0; pointer-events:none }
+      #quick canvas { display:block; width:100%; height:100%; touch-action:none }
+      .quick-tools { position:absolute; inset:0; pointer-events:none }
+      .quick-tools button { pointer-events:auto }
+      .quick-tools .status { animation: loading-hint .35s ease 1s both; letter-spacing: 1px }
+      @keyframes loading-hint { from { opacity: 0 } to { opacity: 1 } }
+      .retry { position:absolute; top:var(--top); left:50%; transform:translateX(-50%);
+        background:#071613; color:#ffe4a2; font-size:13px; padding:12px; border-radius:20px }
+      #xmas-gift { touch-action: manipulation }
+      #xmas-gift.opening { pointer-events:none }
+      @media (prefers-reduced-motion: reduce) { #quick { transition:none } }
+      #xmas-gift{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px, 4.5vh, 30px);overflow:hidden;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transform-origin:50% 46%;will-change:opacity,filter;transition:opacity .8s cubic-bezier(.4,0,.2,1),filter .8s ease}
       #xmas-gift.fading{opacity:0;pointer-events:none;filter:blur(3px) brightness(1.1)}
       #xmas-gift .bg{position:absolute;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 58% 44% at 50% 44%,#14383094,#04090700 72%),radial-gradient(circle at 50% 46%,#08140f,#04080a 58%,#010203);transition:opacity .22s ease}
       #xmas-gift.opening .bg{opacity:0}
@@ -89,14 +102,14 @@
       @media (prefers-reduced-motion: reduce) {
         #xmas-gift, #xmas-gift * { transition: none !important }
       }
-      main {
+      main, #quick {
         --top: max(14px, env(safe-area-inset-top));
         --bottom: max(22px, env(safe-area-inset-bottom));
         --gold: #ffdf95;
         --edge: 1px solid rgba(255,214,130,.44);
         position: fixed; inset: 0; overflow: hidden;
-        background: #03060f;
       }
+      main { background: #03060f }
       .scene { position: absolute; inset: 0; z-index: 1 }
       .camera { position: absolute; width: 1px; opacity: 0; pointer-events: none }
       .debug { position: absolute; top: 0; right: 0; width: min(60vw,320px); transform: scaleX(-1); z-index: 15; pointer-events: none }
@@ -178,8 +191,8 @@
       @media (max-height: 380px) {
         .guide-card { padding-block: 12px 4px; border-radius: 18px }
         .guide h2 { font-size: 18px; margin-bottom: 4px }
-        .guide li { min-height: 42px }
-        .guide button { margin-top: 4px }
+        .guide li { min-height: clamp(34px, 13vh, 42px) }
+        .guide button { min-height: 35px; margin-top: 4px }
       }
       .music { top: var(--top); right: max(14px,env(safe-area-inset-right)) }
       .pause { width: 5px; height: 15px; border-inline: 3px solid }
@@ -188,7 +201,7 @@
         border-radius: 99px; width: auto; padding: 0 18px; gap: 8px;
         background: #090f0cbd; letter-spacing: 2px; font-size: 13px; white-space: nowrap;
       }
-      .transform span { font-size: 20px; color: #ffeeae }
+      .transform span:first-child { font-size: 20px; color: #ffeeae }
       .add { bottom: var(--bottom); right: max(18px,env(safe-area-inset-right)) }
       .plus { transition: transform .25s }
       .plus::before,.plus::after {
@@ -228,42 +241,264 @@
     </style>
   </head>
   <body>
-    <!-- The preview stays visible until React commits the interactive scene. -->
-    <div id="root">
-      <div id="xmas-gift" aria-busy="true">
-        <div class="bg"></div>
-        <div class="glow"></div>
-        <div class="rays"></div>
-        <div class="floor"></div>
-        <div class="ring2"></div>
-        <div class="ring"></div>
-        <img class="env-img preview" src="./envelope.webp" width="760" height="629"
-             alt="" fetchpriority="high" onload="this.classList.remove('preview')" />
-        <div class="stars" aria-hidden="true">
-          <i class="star"></i><i class="star"></i><i class="star"></i>
-          <i class="star"></i><i class="star"></i><i class="star"></i>
-        </div>
-        <p class="hint" role="status">正在准备礼物…</p>
-        <p class="brand">油果子</p>
-        <a class="retry" href="" hidden>重新加载</a>
-        <noscript>请启用 JavaScript 后重新打开礼物。</noscript>
+    <div id="root"></div>
+    <div id="quick" hidden>
+      <canvas aria-hidden="true"></canvas>
+      <div class="quick-tools" hidden>
+        <p class="status" role="status">正在加载完整场景…</p>
+        <button class="round music" aria-label="播放背景音乐" aria-pressed="false"><span>♪</span></button>
+        <button class="transform"><span aria-hidden="true">✧</span><span>散开星光</span></button>
       </div>
+      <a class="retry" href="" hidden>重新加载完整场景</a>
+    </div>
+    <audio id="sound" src="./bgm.mp3" loop preload="none" hidden></audio>
+    <div id="xmas-gift" role="button" tabindex="0" aria-label="拆开信封">
+      <div class="bg"></div>
+      <div class="glow"></div>
+      <div class="rays"></div>
+      <div class="floor"></div>
+      <div class="ring2"></div>
+      <div class="ring"></div>
+      <img class="env-img" width="760" height="629" alt="" draggable="false"
+           src="data:image/webp;base64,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" />
+      <div class="stars" aria-hidden="true">
+        <i class="star"></i><i class="star"></i><i class="star"></i>
+        <i class="star"></i><i class="star"></i><i class="star"></i>
+      </div>
+      <p class="hint">轻触拆开信封</p>
+      <p class="brand">油果子</p>
+      <canvas class="sparks" aria-hidden="true"></canvas>
+      <noscript>请启用 JavaScript 后重新打开礼物。</noscript>
     </div>
     <script>
-      // Slow downloads can still finish after the retry link appears.
-      function showRetry(message) {
-        const cover = document.querySelector('#xmas-gift[aria-busy]');
-        if (!cover) return;
-        cover.querySelector('.hint').textContent = message;
-        cover.querySelector('.retry').hidden = false;
-        cover.setAttribute('aria-busy', 'false');
+    // This part of the gift runs on the first response, including offline
+    // or while the larger WebGL renderer is still being fetched.
+    window.gift = (() => {
+      const cover = document.getElementById('xmas-gift');
+      const picture = cover.querySelector('img');
+      const canvas = cover.querySelector('canvas');
+      const layer = document.getElementById('quick');
+      const scene = layer.querySelector('canvas');
+      const tools = layer.querySelector('.quick-tools');
+      const toggle = tools.querySelector('.transform');
+      const music = tools.querySelector('.music');
+      const retry = layer.querySelector('.retry');
+      const player = document.getElementById('sound');
+      const params = new URLSearchParams(location.search);
+      const skip = params.has('skip') || params.has('form');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Tap position, envelope bounds and animation handle used by the fragment effect.
+      const o = {}, a = {}, r = {};
+      let opened = false, stopSparks, stopTree, start, reveal;
+      const gift = {
+        player, formed: params.has('form') || !skip,
+        started: new Promise(resolve => { start = resolve; }),
+        controls: new Promise(resolve => { reveal = resolve; }),
+        failed() {
+          tools.querySelector('.status')?.remove();
+          retry.hidden = false;
+        },
+        ready() {
+          if (layer.classList.contains('ready')) return;
+          tools.hidden = true;
+          player.removeEventListener('play', syncMusic);
+          player.removeEventListener('pause', syncMusic);
+          layer.classList.add('ready');
+          layer.setAttribute('aria-hidden', 'true');
+          setTimeout(() => {
+            stopTree?.();
+            stopTree = null;
+            layer.remove();
+          }, reduced ? 0 : 560);
+        }
+      };
+
+      function sparks() {
+        const h=canvas;if(!h)return;const f=h.getContext("2d");if(!f)return;let d=window.innerWidth,p=window.innerHeight;const m=Math.min(window.devicePixelRatio||1,1.5),y=()=>{d=window.innerWidth,p=window.innerHeight,h.width=Math.round(d*m),h.height=Math.round(p*m),h.style.width=d+"px",h.style.height=p+"px",f.setTransform(m,0,0,m,0,0)};y(),window.addEventListener("resize",y);const E=(Ve,Xe)=>Ve+Math.random()*(Xe-Ve),x=()=>d/2,g=()=>p*.44,S=[];(()=>{S.length=0;const Ve=d<520?76:120;for(let Xe=0;Xe<Ve;Xe++){const He=E(0,Math.PI*2),ae=Math.pow(E(.12,1),.72)*Math.min(d,p)*.56;S.push({x:x()+Math.cos(He)*ae,y:g()+Math.sin(He)*ae*.78,r:E(.6,2.2),vx:E(-.16,.16),vy:-E(.05,.32),a:E(.16,.78),sp:E(.6,2.3),ph:E(0,Math.PI*2)})}})();const _=document.createElement("canvas"),b=_.getContext("2d");let C=[],L=[],D=[],k=0,A=0,P=1,W=1,q=0,K=.5,ie=.5,ee=1,ue=0,F=0,te=0,$=0,fe=0,we=!1,Oe=null;const de=()=>{const Ve=picture;Ve&&(Oe=Ve);const Xe=a.current;if(Xe)k=Xe.cx,A=Xe.cy,P=Xe.w,W=Xe.h,q=Xe.rot;else if(Ve){const ye=Ve.getBoundingClientRect();k=(ye.left+ye.right)/2,A=(ye.top+ye.bottom)/2,P=Ve.offsetWidth||ye.width,W=Ve.offsetHeight||ye.height,q=0}else P=Math.min(d*.68,420),W=P*.828,k=d/2,A=p*.44,q=0;K=P/2,ie=W/2,ee=Math.hypot(P,W);const He=o.current,ae=He?He.x:k,G=He?He.y:A,ke=Math.cos(q),Ue=Math.sin(q),Le=ae-k,Fe=G-A;let tt=Le*ke+Fe*Ue,Te=-Le*Ue+Fe*ke;tt=Math.max(-K*.86,Math.min(K*.86,tt)),Te=Math.max(-ie*.86,Math.min(ie*.86,Te)),ue=tt,F=Te,te=k+tt*ke-Te*Ue,$=A+tt*Ue+Te*ke,_.width=Math.max(1,Math.round(P*m)),_.height=Math.max(1,Math.round(W*m));const z=P<300?9:11,N=2,le=Math.PI*2,_e=le/z,Ce=ye=>(ye%le+le)%le,Ae=[[-K,-ie],[K,-ie],[K,ie],[-K,ie]],nt=Ae.map(ye=>Ce(Math.atan2(ye[1]-F,ye[0]-ue))),We=[];for(let ye=0;ye<z;ye++){let it=Ce(ye*_e+(Math.random()-.5)*_e*.5+.2);for(const j of nt){let xe=Math.abs(it-j);if(xe>Math.PI&&(xe=le-xe),xe<_e*.3){it=Ce(it+_e*.42);break}}We.push({ang:it,corner:null})}for(let ye=0;ye<4;ye++)We.push({ang:nt[ye],corner:Ae[ye]});We.sort((ye,it)=>ye.ang-it.ang);const Ze=We.length,Pt=(ye,it)=>{let j=1e9;return ye>1e-6?j=Math.min(j,(K-ue)/ye):ye<-1e-6&&(j=Math.min(j,(-K-ue)/ye)),it>1e-6?j=Math.min(j,(ie-F)/it):it<-1e-6&&(j=Math.min(j,(-ie-F)/it)),Math.max(6,j)},Be=We.map(ye=>{if(ye.corner)return ye.corner;const it=Math.cos(ye.ang),j=Math.sin(ye.ang),xe=Pt(it,j);return[ue+it*xe,F+j*xe]}),et=[.2,.46],gt=[];for(let ye=0;ye<N;ye++){const it=[];for(let j=0;j<Ze;j++){const xe=We[j],Y=Math.hypot(Be[j][0]-ue,Be[j][1]-F),De=xe.ang+(xe.corner?(Math.random()-.5)*.05:(Math.random()-.5)*_e*.34),ne=Y*et[ye]*(.88+Math.random()*.2);it.push([ue+Math.cos(De)*ne,F+Math.sin(De)*ne])}gt.push(it)}C=[];const St=ye=>{let it=0,j=0;for(const Lt of ye)it+=Lt[0],j+=Lt[1];const xe=it/ye.length,Y=j/ye.length;let De=xe-ue,ne=Y-F;const Re=Math.hypot(De,ne)||1;De/=Re,ne/=Re;const Je=(Math.random()-.5)*.5+.12,st=De-ne*Je,Nt=ne+De*Je,Xt=Math.hypot(st,Nt)||1,cn=Math.min(1.25,Re/ee);C.push({pts:ye,ox:xe,oy:Y,dx:st/Xt,dy:Nt/Xt,dist:cn,drift:(.26+cn*.78)*ee*(.4+Math.random()*.26),rotV:(Math.random()-.5)*2*(.22+Math.random()*.5),delay:.19+Math.min(1,cn)*.08+Math.random()*.04,dur:.72+Math.random()*.22,jit:Math.random()*Math.PI*2})};for(let ye=0;ye<Ze;ye++)St([[ue,F],gt[0][ye],gt[0][(ye+1)%Ze]]);for(let ye=0;ye<N;ye++){const it=gt[ye],j=ye===N-1?Be:gt[ye+1];for(let xe=0;xe<Ze;xe++)St([it[xe],it[(xe+1)%Ze],j[(xe+1)%Ze],j[xe]])}L=[];for(let ye=0;ye<Ze;ye++){if(We[ye].corner)continue;const it=[[ue,F]];for(let j=0;j<N;j++)it.push(gt[j][ye]);it.push(Be[ye]),L.push({pts:it,k:.78+Math.random()*.34})}D=[];for(let ye=0;ye<N;ye++)for(let it=0;it<Ze;it++){const j=gt[ye][it],xe=gt[ye][(it+1)%Ze],Y=Math.hypot((j[0]+xe[0])/2-ue,(j[1]+xe[1])/2-F)/ee;D.push({a:j,b:xe,d:Y})}},Pe=[],Ie=()=>{for(let Ve=0;Ve<190;Ve++){const Xe=E(0,Math.PI*2),He=E(1.2,10.5)*(Math.random()<.2?1.7:1),ae=Math.random();Pe.push({x:te+Math.cos(Xe)*E(0,18),y:$+Math.sin(Xe)*E(0,14),vx:Math.cos(Xe)*He,vy:Math.sin(Xe)*He*.92-E(.3,3.2),r:E(.8,3),life:0,max:E(48,116),c:ae<.46?"rgba(255,242,214,":ae<.78?"rgba(255,210,132,":"rgba(214,236,255,",trail:Math.random()<.42?E(3,9):0})}},Se=(Ve,Xe,He,ae,G)=>{if(He<=0)return;let ke=0;const Ue=[];for(let Fe=1;Fe<Xe.length;Fe++){const tt=Math.hypot(Xe[Fe][0]-Xe[Fe-1][0],Xe[Fe][1]-Xe[Fe-1][1]);Ue.push(tt),ke+=tt}let Le=ke*He;if(!(Le<=0)){Ve.beginPath(),Ve.moveTo(Xe[0][0],Xe[0][1]);for(let Fe=1;Fe<Xe.length&&Le>0;Fe++){const tt=Ue[Fe-1]||1,Te=Math.min(1,Le/tt);Ve.lineTo(Xe[Fe-1][0]+(Xe[Fe][0]-Xe[Fe-1][0])*Te,Xe[Fe-1][1]+(Xe[Fe][1]-Xe[Fe-1][1])*Te),Le-=tt}Ve.strokeStyle=ae,Ve.lineWidth=G,Ve.stroke()}},Qe=()=>{const Ve=performance.now();opened&&!we&&(we=!0,fe=Ve,de(),Ie());const He=we?(Ve-fe)/1e3:0;if(f.clearRect(0,0,d,p),we&&b){b.setTransform(1,0,0,1,0,0),b.clearRect(0,0,_.width,_.height),b.setTransform(m,0,0,m,m*K,m*ie);const G=!!(Oe&&Oe.complete&&Oe.naturalWidth>0)?Oe:null;for(const Te of C){const z=(He-Te.delay)/Te.dur;if(z>=1)continue;const N=Math.max(0,Math.min(1,z)),le=1-Math.pow(1-N,3),_e=z<=0?.9:Math.max(0,1-N*3.2),Ce=Math.sin(He*74+Te.jit)*1.8*_e,Ae=Math.cos(He*66+Te.jit*1.7)*1.8*_e,nt=Te.dx*Te.drift*le+Ce,We=Te.dy*Te.drift*le+Ae+N*N*W*.18,Ze=Te.rotV*le,Pt=1-.1*N,Be=z<=0?1:Math.max(0,1-Math.pow(N,2.4));b.save(),b.globalAlpha=Be,b.translate(Te.ox+nt,Te.oy+We),b.rotate(Ze),b.scale(Pt,Pt),b.translate(-Te.ox,-Te.oy),b.beginPath(),b.moveTo(Te.pts[0][0],Te.pts[0][1]);for(let et=1;et<Te.pts.length;et++)b.lineTo(Te.pts[et][0],Te.pts[et][1]);b.closePath(),b.save(),b.clip(),G?b.drawImage(G,-K,-ie,P,W):(b.fillStyle="#17222b",b.fillRect(-K,-ie,P,W)),b.restore(),b.globalCompositeOperation="source-atop",b.strokeStyle=`rgba(244, 250, 255, ${(.42+.35*Math.min(1,N*3)).toFixed(3)})`,b.lineWidth=1.15/Math.max(.5,Pt),b.stroke(),b.restore()}const ke=Math.max(0,Math.min(1,(He-.01)/.17)),Ue=Math.max(0,1-Math.max(0,He-.12)/.1);if(ke>0&&Ue>.01){b.save(),b.globalCompositeOperation="source-atop";for(const Te of L)Se(b,Te.pts,Math.min(1,ke*Te.k),`rgba(240, 248, 255, ${(.95*Ue).toFixed(3)})`,1.6);for(const Te of L)Se(b,Te.pts,Math.min(1,ke*Te.k),`rgba(180, 220, 255, ${(.3*Ue).toFixed(3)})`,5);for(const Te of D){const z=Math.max(0,Math.min(1,(ke-Te.d*.85)/.22));if(z<=0)continue;const N=Te.a[0]+(Te.b[0]-Te.a[0])*z,le=Te.a[1]+(Te.b[1]-Te.a[1])*z;b.beginPath(),b.moveTo(Te.a[0],Te.a[1]),b.lineTo(N,le),b.strokeStyle=`rgba(180, 218, 255, ${(.28*Ue).toFixed(3)})`,b.lineWidth=4.4,b.stroke(),b.strokeStyle=`rgba(240, 248, 255, ${(.88*Ue).toFixed(3)})`,b.lineWidth=1.25,b.stroke()}b.restore()}const Le=He<.36?5.5*Math.pow(1-He/.36,2):0,Fe=Math.sin(He*122)*Le,tt=Math.cos(He*98)*Le;if(f.save(),f.translate(k+Fe,A+tt),f.rotate(q),f.drawImage(_,0,0,_.width,_.height,-K,-ie,P,W),f.restore(),f.globalCompositeOperation="lighter",He<.24){const Te=He/.24,z=f.createRadialGradient(te,$,0,te,$,ee*(.18+Te*.46));z.addColorStop(0,`rgba(248, 252, 255, ${((1-Te)*.68).toFixed(3)})`),z.addColorStop(.34,`rgba(196, 228, 255, ${((1-Te)*.3).toFixed(3)})`),z.addColorStop(1,"rgba(160, 208, 255, 0)"),f.fillStyle=z,f.fillRect(0,0,d,p)}if(He>.08&&He<.62){const Te=(He-.08)/.54;f.beginPath(),f.arc(te,$,ee*(.1+Te*.62),0,Math.PI*2),f.strokeStyle=`rgba(226, 240, 255, ${((1-Te)*.36).toFixed(3)})`,f.lineWidth=2.4*(1-Te)+.4,f.stroke()}if(He>.13&&He<1.05){const Te=(He-.13)/.92,z=Te<.25?Te/.25*.88:Math.pow(1-(Te-.25)/.75,1.5)*.88,N=ee*(.3+Te*.85),le=f.createRadialGradient(te,$,0,te,$,N);le.addColorStop(0,`rgba(255, 246, 224, ${(.46*z).toFixed(3)})`),le.addColorStop(.4,`rgba(255, 206, 132, ${(.22*z).toFixed(3)})`),le.addColorStop(1,"rgba(255, 180, 96, 0)"),f.fillStyle=le,f.fillRect(te-N,$-N,N*2,N*2);const _e=8;for(let Ce=0;Ce<_e;Ce++){const Ae=Ce*(Math.PI*2/_e)+He*.45+.3,nt=ee*(.5+.45*Te),We=.05,Ze=te+Math.cos(Ae)*nt,Pt=$+Math.sin(Ae)*nt,Be=f.createLinearGradient(te,$,Ze,Pt);Be.addColorStop(0,`rgba(255, 236, 196, ${(.24*z).toFixed(3)})`),Be.addColorStop(1,"rgba(255, 200, 120, 0)"),f.beginPath(),f.moveTo(te,$),f.lineTo(te+Math.cos(Ae-We)*nt,$+Math.sin(Ae-We)*nt),f.lineTo(te+Math.cos(Ae+We)*nt,$+Math.sin(Ae+We)*nt),f.closePath(),f.fillStyle=Be,f.fill()}}}for(const ae of S){ae.ph+=.02*ae.sp,ae.y+=ae.vy,ae.x+=ae.vx+Math.sin(ae.ph)*.26,we&&(ae.x+=(ae.x-te)*.006,ae.y+=(ae.y-$)*.006),ae.y<-24&&(ae.y=p+12,ae.x=E(0,d)),ae.x<-24&&(ae.x=d+12),ae.x>d+24&&(ae.x=-12);const G=.55+.45*Math.sin(ae.ph),ke=ae.a*G*(we?Math.max(0,1-He/2.2):1);ke<=.01||(f.globalCompositeOperation="lighter",f.beginPath(),f.fillStyle=`rgba(255,232,178,${ke.toFixed(3)})`,f.arc(ae.x,ae.y,ae.r,0,Math.PI*2),f.fill())}f.globalCompositeOperation="lighter";for(const ae of Pe){ae.life+=1,ae.vy+=.12,ae.vx*=.987,ae.vy*=.987;const G=ae.x,ke=ae.y;ae.x+=ae.vx,ae.y+=ae.vy;const Ue=Math.max(0,1-ae.life/ae.max);Ue<=0||(ae.trail&&(f.beginPath(),f.strokeStyle=ae.c+(Ue*.42).toFixed(3)+")",f.lineWidth=ae.r*.85,f.moveTo(G,ke),f.lineTo(ae.x,ae.y),f.stroke()),f.beginPath(),f.fillStyle=ae.c+Ue.toFixed(3)+")",f.arc(ae.x,ae.y,ae.r*(.35+Ue*.65),0,Math.PI*2),f.fill())}f.globalCompositeOperation="source-over",r.current=requestAnimationFrame(Qe)};return r.current=requestAnimationFrame(Qe),()=>{window.removeEventListener("resize",y),r.current&&cancelAnimationFrame(r.current)}
       }
-      const slowLoad = setTimeout(() => showRetry('还在加载，请稍候'), 15000);
-      function failedLoad() {
-        clearTimeout(slowLoad);
-        showRetry('礼物加载失败');
+
+      // A compact particle tree with real depth, yaw, drag and scatter.
+      // Reuse the same glow sprites instead of drawing a gradient for every light.
+      function quickTree() {
+        const ctx = scene.getContext('2d');
+        if (!ctx) return;
+        const rand = Math.random, tau = 2 * Math.PI;
+        const dots = [], snow = [], sprites = [];
+        for (const color of ['#73c99a','#ffcb63','#ffeaaf','#ff6245','#fff7df']) {
+          const sprite = document.createElement('canvas');
+          sprite.width = sprite.height = 48;
+          const brush = sprite.getContext('2d');
+          const light = brush.createRadialGradient(24,24,0,24,24,24);
+          light.addColorStop(0, '#ffffed');
+          light.addColorStop(.12, color);
+          light.addColorStop(.24, color + '7a');
+          light.addColorStop(.55, color + '25');
+          light.addColorStop(1, color + '00');
+          brush.fillStyle = light;
+          brush.fillRect(0,0,48,48);
+          sprites.push(sprite);
+        }
+        for (let i=0; i<1200; i++) {
+          const t = Math.sqrt(rand()), ring = i < 164;
+          const angle = ring ? t * tau * 5.3 + rand() * .16 : rand() * tau;
+          const radius = t * (ring ? 1.04 : (.37 + rand() * .62) * (.94 + .1*Math.sin(t*42)));
+          dots.push({
+            x: Math.cos(angle)*radius, z: Math.sin(angle)*radius, y: t,
+            scatterX: rand()*1.6-.8, scatterY: rand()*1.2-.6,
+            size: ring ? 12 + rand()*11 : 3 + rand()*6, phase: rand()*tau,
+            color: ring ? 1 + (i%2) : i%11===0 ? 3 : i%13===0 ? 4 : 0
+          });
+        }
+        for (let i=0; i<86; i++) snow.push([rand(),rand(),.04+rand()*.12,.6+rand()*1.3]);
+        let width, height, radius, top, span, unit, yaw = 0, zoom = 1;
+        let drag = null, last = 0, frame, spread = reduced && gift.formed ? 0 : 1;
+        const resize = () => {
+          const scale = Math.min(devicePixelRatio || 1, 1.5);
+          width = scene.clientWidth; height = scene.clientHeight;
+          scene.width = Math.round(width * scale); scene.height = Math.round(height * scale);
+          ctx.setTransform(scale,0,0,scale,0,0);
+          span = height * .55; top = height * .29;
+          radius = Math.min(width * .31, span * .32);
+          unit = Math.min(1.5, Math.max(.76, height / 740));
+        };
+        resize();
+        window.addEventListener('resize', resize);
+        scene.onpointerdown = event => {
+          scene.setPointerCapture(event.pointerId);
+          drag = event.clientX;
+        };
+        scene.onpointermove = event => {
+          if (drag == null) return;
+          yaw += (event.clientX - drag)*.012;
+          drag = event.clientX;
+        };
+        scene.onlostpointercapture = () => { drag = null; };
+        scene.onwheel = event => { zoom = Math.min(1.4,Math.max(.7,zoom-event.deltaY*.001)); };
+        const born = performance.now();
+        function draw(now) {
+          frame = requestAnimationFrame(draw);
+          if (last && now-last < 32) return;
+          const dt = Math.min(.06, (now-last)*.001), time = (now-born)*.001;
+          last = now;
+          if (drag == null && !reduced) yaw += dt * .22;
+          const target = gift.formed ? 0 : 1;
+          if (reduced) spread = target;
+          else if (skip || time > .38) spread += (target-spread)*(1-Math.exp(-3.5*dt));
+          const c = Math.cos(yaw), s = Math.sin(yaw), cx = width*.5;
+          const pulse = reduced ? 0 : time;
+          ctx.clearRect(0,0,width,height);
+          ctx.fillStyle = '#fffaea';
+          for (const [x,y,v,r] of snow) {
+            ctx.globalAlpha = .32 + .24*Math.sin(x*90+pulse);
+            ctx.beginPath();
+            ctx.arc(x*width+Math.sin(pulse*.6+y*100)*6,((y+pulse*v*.4)%1)*height,r,0,tau);
+            ctx.fill();
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          for (const dot of dots) {
+            const z = (dot.z*c - dot.x*s), perspective = 1/(1-.21*z);
+            const x = cx + ((dot.x*c + dot.z*s)*radius*perspective + spread*dot.scatterX*width)*zoom;
+            const y = top + ((dot.y-.5)*span*perspective + .5*span + spread*dot.scatterY*height)*zoom;
+            const size = dot.size*unit*perspective*zoom;
+            ctx.globalAlpha = (.71+.24*Math.sin(pulse*2+dot.phase))*(z<0?.5:1);
+            ctx.drawImage(sprites[dot.color], x-size/2, y-size/2, size, size);
+          }
+          const star = top - unit*8;
+          ctx.globalAlpha = 1;
+          ctx.drawImage(sprites[1],cx-unit*65,star-unit*65,unit*130,unit*130);
+          ctx.fillStyle = '#ffde88';
+          ctx.beginPath();
+          for (let i=0;i<10;i++) {
+            const angle = i*Math.PI/5-Math.PI/2, r = (i%2 ? 7 : 16)*unit;
+            ctx.lineTo(cx+Math.cos(angle)*r,star+Math.sin(angle)*r);
+          }
+          ctx.closePath(); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        draw(born);
+        return () => {
+          cancelAnimationFrame(frame);
+          window.removeEventListener('resize',resize);
+          scene.width = scene.height = 1;
+        };
       }
+
+      function syncMusic() {
+        music.setAttribute('aria-label', player.paused ? '播放背景音乐' : '暂停背景音乐');
+        music.setAttribute('aria-pressed', String(!player.paused));
+        music.firstElementChild.className = player.paused ? '' : 'pause';
+        music.firstElementChild.textContent = player.paused ? '♪' : '';
+      }
+      player.volume = .38;
+      player.addEventListener('play', syncMusic);
+      player.addEventListener('pause', syncMusic);
+      music.onclick = () => player.paused ? player.play().catch(syncMusic) : player.pause();
+      const syncTree = () => {
+        toggle.lastElementChild.textContent = gift.formed ? '散开星光' : '聚成圣诞树';
+      };
+      toggle.onclick = () => { gift.formed = !gift.formed; syncTree(); };
+      syncTree();
+
+      function unwrap(event) {
+        if (opened) return;
+        opened = true;
+        if (!skip) {
+          cover.blur();
+          const f=picture;if(f)try{const d=f.getBoundingClientRect(),p=getComputedStyle(f);let m=0;if(p.transform&&p.transform!=="none"){const y=new DOMMatrixReadOnly(p.transform);m=Math.atan2(y.b,y.a)}a.current={cx:(d.left+d.right)/2,cy:(d.top+d.bottom)/2,w:f.offsetWidth,h:f.offsetHeight,rot:m}}catch{a.current=null}typeof event.clientX=="number"&&(event.clientX||event.clientY)&&(o.current={x:event.clientX,y:event.clientY});
+          gift.playRequest = player.play().then(() => true, () => false);
+        }
+        layer.hidden = false;
+        stopTree = quickTree();
+        const instant = skip || reduced;
+        const done = () => {
+          cover.remove();
+          stopSparks?.();
+          stopSparks = null;
+          canvas.width = canvas.height = 1;
+          picture.removeAttribute('src');
+          tools.hidden = false;
+          reveal();
+        };
+        if (instant) {
+          start();
+          done();
+        } else {
+          cover.classList.add('opening');
+          cover.setAttribute('aria-hidden','true');
+          cover.tabIndex = -1;
+          setTimeout(() => cover.classList.add('fading'), 1120);
+          setTimeout(start, 1000);
+          setTimeout(done, 1950);
+        }
+      }
+      if (skip) unwrap();
+      else {
+        cover.onclick = unwrap;
+        cover.onkeydown = event => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          unwrap(event);
+        };
+        if (!reduced) stopSparks = sparks();
+        const full = new Image();
+        full.fetchPriority = 'high';
+        full.onload = () => { if (!opened) picture.src = full.src; };
+        full.src = matchMedia('(pointer: coarse), (max-width: 600px)').matches
+          ? './envelope-mobile.webp' : './envelope.webp';
+      }
+      // Start the large download alongside the UI modules on 3D-capable browsers.
+      // Loading this file never delays the envelope tap or animation.
+      if (!params.has('2d') && window.WebGL2RenderingContext) {
+        const link = document.createElement('link');
+        link.rel = 'modulepreload';
+        link.href = './scene.js?v=mobile1';
+        link.fetchPriority = 'low';
+        document.head.append(link);
+      }
+      return gift;
+    })();
+
     </script>
-    <script type="module" src="./app.js?v=gesture-guide" onerror="failedLoad()"></script>
+    <script type="module" async src="./app.js?v=mobile1" onerror="window.gift.failed()"></script>
   </body>
 </html>

@@ -1,12 +1,12 @@
 import {
-  React, createRoot, Canvas, toneMapping, supportsWebGL2, requestedMode,
-  Envelope, Tree, FlatTree, Sparkles, chimes
-} from './scene.js';
-import { Gestures } from './gestures.js';
-import { PhotoPanel, usePhotos } from './photos.js';
+  React, createRoot, supportsWebGL2, requestedMode, FlatTree, Sparkles, chimes
+} from './core.js?v=mobile1';
+import { Gestures } from './gestures.js?v=mobile1';
+import { PhotoPanel, usePhotos } from './photos.js?v=mobile1';
 
 const { createElement: h, useState, useEffect, useCallback, useRef } = React;
-const query = new URLSearchParams(location.search);
+const gift = window.gift;
+const mobile = matchMedia('(pointer: coarse), (max-width: 600px)').matches;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 class SceneBoundary extends React.Component {
@@ -16,36 +16,41 @@ class SceneBoundary extends React.Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
+// Continue the exact same audio element that was started by the tap on the envelope.
 function useMusic() {
-  const [playing, setPlaying] = useState(false);
-  const audio = useRef(null);
-  const request = useRef(0);
-  function stop() {
-    request.current++;
-    audio.current?.pause();
-    chimes.stop();
-    setPlaying(false);
-  }
-  async function start() {
-    const id = ++request.current;
-    setPlaying(true);
-    for (const format of ['mp3', 'm4a']) {
-      const player = audio.current ??= new Audio('./bgm.' + format);
-      player.loop = true;
-      player.volume = 0.38;
-      try {
-        await player.play();
-        return;
-      } catch (error) {
-        if (request.current !== id) return;
-        if (error.name === 'NotAllowedError') return setPlaying(false);
-        player.pause();
-        audio.current = null;
+  const player = gift.player;
+  const [playing, setPlaying] = useState(!player.paused);
+  useEffect(() => {
+    function sync() { setPlaying(!player.paused || chimes.active); }
+    function fallback() {
+      if (player.error && !chimes.active) {
+        try { chimes.start(.38); } catch { /* Audio may be blocked on this device. */ }
       }
+      sync();
     }
-    try { chimes.start(0.38); } catch { setPlaying(false); }
+    sync();
+    if (player.error && gift.playRequest) fallback();
+    player.addEventListener('play', sync);
+    player.addEventListener('pause', sync);
+    player.addEventListener('error', fallback);
+    return () => {
+      player.removeEventListener('play', sync);
+      player.removeEventListener('pause', sync);
+      player.removeEventListener('error', fallback);
+    };
+  }, [player]);
+  function toggle() {
+    if (playing) {
+      player.pause();
+      chimes.stop();
+      setPlaying(false);
+    } else if (player.error) {
+      try { chimes.start(.38); setPlaying(chimes.active); } catch { setPlaying(false); }
+    } else {
+      player.play().catch(() => setPlaying(chimes.active));
+    }
   }
-  return { playing, start, toggle: playing ? stop : start };
+  return { playing, toggle };
 }
 
 function HandIcon() {
@@ -64,6 +69,10 @@ const gestureTips = [
   {
     action: '握紧拳头', result: '聚成圣诞树',
     path: 'M7 13V9a2.5 2.5 0 0 1 5 0v3.5V7.2a2.5 2.5 0 0 1 5 0V13 8a2.5 2.5 0 0 1 5 0v3a2.5 2.5 0 0 1 5 0v7c0 4.8-2.7 6.7-4.5 8v2.5H10.2V26c-3-2.3-5.5-5-5.5-9.6A3.4 3.4 0 0 1 8 13h7.8a2.2 2.2 0 0 1 0 4.4h-4.6c2.5 0 4 1.8 4 4M17 13.4a2.5 2.5 0 0 0 5-.4v-2m0 2a2.5 2.5 0 0 0 5 0'
+  },
+  {
+    action: '左右移动手掌', result: '旋转圣诞树',
+    path: 'M7 11 2 16l5 5M2 16h28m-5-5 5 5-5 5M10 7c3.3-2.8 8.7-2.8 12 0M10 25c3.3 2.8 8.7 2.8 12 0'
   },
   {
     action: '拇指与食指捏合', result: '抓取照片',
@@ -104,16 +113,26 @@ function GestureGuide({ onStart, onCancel }) {
   ));
 }
 
-function App() {
-  const [mode, setMode] = useState(() => {
-    const requested = requestedMode();
-    return requested === '2d' || !supportsWebGL2() ? '2d' : requested;
+// Wait until a frame has completed before fading the temporary tree out.
+function FirstFrame({ useFrame, ready }) {
+  const pending = useRef(true);
+  useFrame(() => {
+    if (!pending.current) return;
+    pending.current = false;
+    requestAnimationFrame(ready);
   });
+  return null;
+}
+
+function App({ engine, initialMode }) {
+  const [mode, setMode] = useState(initialMode);
   const lite = mode === 'lite';
   const flat = mode === '2d';
-  const [phase, setPhase] = useState(query.has('skip') || query.has('form') ? 'done' : 'gift');
-  const [state, setState] = useState(query.has('form') ? 'FORMED' : 'CHAOS');
-  const [speed, setSpeed] = useState(0);
+  const renderer = flat ? null : engine;
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState(gift.formed ? 'FORMED' : 'CHAOS');
+  const speed = useRef(0);
+  const setSpeed = useCallback(value => { speed.current = value; }, []);
   const [grab, setGrab] = useState(null);
   const [panel, setPanel] = useState(false);
   const [gestureMode, setGestureMode] = useState('off');
@@ -125,25 +144,25 @@ function App() {
   const hand = useRef(null);
   const grabbed = useRef(null);
   grabbed.current = grab;
-  const photos = usePhotos();
+  const photos = usePhotos(renderer);
   const music = useMusic();
-  const open = phase === 'done';
   const formed = state === 'FORMED';
   const toggleTree = () => setState(value => value === 'FORMED' ? 'CHAOS' : 'FORMED');
 
-  function unwrap() {
-    if (phase !== 'gift') return;
-    music.start();
-    if (reducedMotion) {
-      setState('FORMED');
-      setPhase('done');
-      return;
-    }
-    setPhase('opening');
-    setTimeout(() => setPhase('fading'), 1300);
-    setTimeout(() => setState('FORMED'), 1450);
-    setTimeout(() => setPhase('done'), 2750);
-  }
+  const ready = useCallback(() => {
+    gift.controls.then(() => setOpen(true));
+  }, []);
+  useEffect(() => {
+    if (!flat || open) return;
+    const frame = requestAnimationFrame(ready);
+    return () => cancelAnimationFrame(frame);
+  }, [flat, open, ready]);
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    // The user may have toggled the temporary tree while shaders compiled.
+    setState(gift.formed ? 'FORMED' : 'CHAOS');
+    gift.ready();
+  }, [open]);
 
   const stopCamera = useCallback((message = '') => {
     setGestureMode('off');
@@ -199,20 +218,20 @@ function App() {
 
   const scene = flat ? h(FlatTree, { urls: photos.urls }) :
     h(SceneBoundary, { onFailure: () => { stopCamera(); setMode('2d'); } },
-      h(Canvas, {
-        dpr: [1, Math.min(devicePixelRatio || 1, lite ? 1.25 : 1.5)],
-        gl: { toneMapping, antialias: !lite, powerPreference: 'high-performance',
-          stencil: false, preserveDrawingBuffer: lite },
+      h(renderer.Canvas, {
+        dpr: [1, Math.min(devicePixelRatio || 1, lite || mobile ? 1.25 : 1.5)],
+        gl: { toneMapping: renderer.toneMapping, antialias: !lite, powerPreference: 'high-performance',
+          stencil: false, preserveDrawingBuffer: false },
         onCreated: ({ gl }) => { if (lite) gl.toneMappingExposure = 1.15; }
-      }, h(Tree, { sceneState: state, rotationSpeed: speed, photoTextures: photos.textures,
-        grabbed: grab, onGrab: setGrab, handRef: hand, lite }))
+      }, h(renderer.Tree, { sceneState: state, rotationSpeed: speed, photoTextures: photos.textures,
+        grabbed: grab, onGrab: setGrab, handRef: hand, lite }),
+      !open && h(FirstFrame, { useFrame: renderer.useFrame, ready }))
     );
 
   const cameraLabel = camera ? '关闭手势和相机' : '开启相机手势控制';
   const musicLabel = music.playing ? '暂停背景音乐' : '播放背景音乐';
   return h('main', null,
     h('div', { className: 'scene', 'aria-hidden': !open }, scene),
-    !open && h(Envelope, { phase, onOpen: unwrap }),
     open && !reducedMotion && h(Sparkles),
     open && guide && !flat && h(GestureGuide, {
       onStart: () => setGestureMode('active'),
@@ -243,4 +262,16 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')).render(h(React.StrictMode, null, h(App)));
+async function mount() {
+  const mode = requestedMode();
+  const engine = mode === '2d' || !supportsWebGL2() ? null : await import('./scene.js?v=mobile1');
+  await gift.started;
+  createRoot(document.getElementById('root')).render(
+    h(SceneBoundary, { onFailure: gift.failed }, h(App, { engine, initialMode: engine ? mode : '2d' }))
+  );
+}
+
+mount().catch(error => {
+  console.error(error);
+  gift.failed();
+});

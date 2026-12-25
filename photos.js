@@ -1,7 +1,7 @@
 import {
-  React, defaultPhoto, cropTexture, makeTexture, config,
+  React, config,
   addPhotos, loadPhotos, removePhoto, clearPhotos
-} from './scene.js';
+} from './core.js?v=mobile1';
 
 const { createElement: h, useState, useRef, useEffect, useMemo, useCallback } = React;
 
@@ -31,22 +31,23 @@ function dispose(items) {
   }
 }
 
-export function usePhotos() {
+export function usePhotos(renderer) {
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
   const generation = useRef(0);
   const placeholder = useMemo(() => {
-    const texture = defaultPhoto();
-    cropTexture(texture);
+    if (!renderer) return null;
+    const texture = renderer.defaultPhoto();
+    renderer.cropTexture(texture);
     return texture;
-  }, []);
+  }, [renderer]);
   const refresh = useCallback(async () => {
     const current = ++generation.current;
     try {
       const rows = await loadPhotos();
       const next = await Promise.all(rows.map(async row => {
-        const texture = await makeTexture(row.blob).catch(() => null);
-        if (texture) cropTexture(texture);
+        const texture = renderer ? await renderer.makeTexture(row.blob).catch(() => null) : null;
+        if (texture) renderer.cropTexture(texture);
         return { id: row.id, url: URL.createObjectURL(row.blob), texture };
       }));
       if (current === generation.current) setItems(next);
@@ -54,12 +55,12 @@ export function usePhotos() {
     } catch {
       setError('暂时无法读取本机照片，请重新加载。');
     }
-  }, []);
+  }, [renderer]);
   useEffect(() => {
     refresh();
     return () => {
       generation.current++;
-      placeholder.dispose();
+      placeholder?.dispose();
     };
   }, [refresh, placeholder]);
   useEffect(() => () => dispose(items), [items]);
