@@ -1,7 +1,7 @@
 import {
   React, createRoot, supportsWebGL2, FlatTree, Sparkles, chimes
 } from './core.js?v=mobile1';
-import { Gestures, prepareGestures, releasePreparation } from './gestures.js?v=mobile4';
+import { Gestures, prepareGestures, releasePreparation } from './gestures.js?v=mobile5';
 import { PhotoPanel, usePhotos } from './photos.js?v=mobile2';
 
 const { createElement: h, useState, useEffect, useCallback, useRef } = React;

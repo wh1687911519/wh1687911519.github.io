@@ -21,23 +21,23 @@
           "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/core.js?v=mobile1": "./core.js?v=mobile1"
         },
         "integrity": {
+          "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/vision.js": "sha256-2nlfHypXm771AvzGRJhBMcE4jHFKIiuCTVImRq7DEcQ=",
           "https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/scene.js": "sha256-AA/vtF+PTocrgaeI1eLHHVjFXzT/ITFSy7jku56iNbc="
         }
       }
     </script>
-    <link rel="modulepreload" href="./app.js?v=mobile4" />
+    <link rel="modulepreload" href="./app.js?v=mobile5" />
     <link rel="modulepreload" href="./core.js?v=mobile1" />
-    <link rel="modulepreload" href="./gestures.js?v=mobile4" />
+    <link rel="modulepreload" href="./gestures.js?v=mobile5" />
     <link rel="modulepreload" href="./photos.js?v=mobile2" />
     <script>
       // Both copies of the renderer must share the local React instance.
       // Update the pinned mirror and import map together when changing scene.js.
-      function loadScene() {
-        const local = import('./scene.js?v=mobile3');
-        if (!HTMLScriptElement.supports?.('importmap') || !Promise.any ||
-            location.hostname !== 'wh1687911519.github.io' || navigator.connection?.saveData) {
-          return local.catch(() => null);
-        }
+      function withMirror(local, file, delay) {
+        const mirror = 'https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/';
+        if (!Promise.any || location.hostname !== 'wh1687911519.github.io' ||
+            (file === 'scene.js' && (!HTMLScriptElement.supports?.('importmap') ||
+              navigator.connection?.saveData))) return local;
         // Normal connections fetch only one copy. A stalled route can still finish first.
         let timer;
         const backup = new Promise(resolve => {
@@ -46,12 +46,12 @@
             if (launched) return;
             launched = true;
             clearTimeout(timer);
-            resolve(import('https://cdn.jsdelivr.net/gh/wh1687911519/wh1687911519.github.io@af33a52dda23f19285eb6ec22b0dac6afadc44e6/scene.js'));
+            resolve(import(mirror + file));
           };
-          timer = setTimeout(launch, 3500);
+          timer = setTimeout(launch, delay);
           local.catch(launch);
         });
-        return Promise.any([local, backup]).catch(() => null).finally(() => clearTimeout(timer));
+        return Promise.any([local, backup]).finally(() => clearTimeout(timer));
       }
       window.treeBoot = (() => {
         const params = new URLSearchParams(location.search);
@@ -65,7 +65,17 @@
           (forcedLite || constrained) ? 'lite' : 'full';
         const loading = mode === 'full' || mode === 'lite';
         if (mode !== 'full') document.documentElement.classList.add('economy');
-        return { mode, loading, engine: loading ? loadScene() : Promise.resolve(null) };
+        const engine = loading ? withMirror(import('./scene.js?v=mobile3'), 'scene.js', 3000)
+          .catch(() => null) : Promise.resolve(null);
+        let vision;
+        const loadVision = () => {
+          if (!vision) {
+            vision = withMirror(import('./vision.js?v=mobile1'), 'vision.js', 1500)
+              .catch(error => { vision = null; throw error; });
+          }
+          return vision;
+        };
+        return { mode, loading, engine, loadVision };
       })();
     </script>
     <style>
@@ -666,6 +676,6 @@
     })();
 
     </script>
-    <script type="module" async src="./app.js?v=mobile4" onerror="window.gift.failed()"></script>
+    <script type="module" async src="./app.js?v=mobile5" onerror="window.gift.failed()"></script>
   </body>
 </html>

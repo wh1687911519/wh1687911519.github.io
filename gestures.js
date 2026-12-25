@@ -120,22 +120,24 @@ async function decompress(path, signal, progress) {
   return gunzipSync(bytes).buffer;
 }
 
+// Use the same SIMD feature probe as the bundled MediaPipe FilesetResolver.
+// This allows the model, selected runtime and JS library to start together.
 async function resources(signal, progress) {
-  const library = import('./vision.js?v=mobile1');
-  const model = decompress(assets + '/gesture_recognizer.task.gz', signal, progress);
-  const runtime = library.then(async vision => {
-    const files = await vision.FilesetResolver.forVisionTasks(assets);
-    const binary = files.wasmBinaryPath + '.gz';
-    progress.total = ['gesture_recognizer.task.gz', binary, files.wasmLoaderPath]
-      .reduce((sum, path) => sum + manifest[path.split('/').pop()][0], 0);
-    const [bytes, script] = await Promise.all([
-      decompress(binary, signal, progress), asset(files.wasmLoaderPath, signal, progress)
-    ]);
-    return { wasm: new Blob([bytes], { type: 'application/wasm' }),
-      loader: new Blob([script], { type: 'text/javascript' }) };
-  });
-  const [vision, buffer, { loader, wasm }] = await Promise.all([library, model, runtime]);
-  return { vision, loader, wasm, modelAssetBuffer: new Uint8Array(buffer) };
+  const probe = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]);
+  const variant = WebAssembly.validate(probe) ? 'vision_wasm_internal' : 'vision_wasm_nosimd_internal';
+  const model = 'gesture_recognizer.task.gz';
+  const binary = variant + '.wasm.gz';
+  const script = variant + '.js';
+  progress.total = manifest[model][0] + manifest[binary][0] + manifest[script][0];
+  const [vision, buffer, bytes, loader] = await Promise.all([
+    window.treeBoot.loadVision(),
+    decompress(assets + '/' + model, signal, progress),
+    decompress(assets + '/' + binary, signal, progress),
+    asset(assets + '/' + script, signal, progress)
+  ]);
+  return { vision, modelAssetBuffer: new Uint8Array(buffer),
+    wasm: new Blob([bytes], { type: 'application/wasm' }),
+    loader: new Blob([loader], { type: 'text/javascript' }) };
 }
 
 // Warming the guide never opens a camera. Reuse one request across quick toggles.
