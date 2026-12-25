@@ -2,7 +2,7 @@ import {
   React, createRoot, supportsWebGL2, requestedMode, FlatTree, Sparkles, chimes
 } from './core.js?v=mobile1';
 import { Gestures } from './gestures.js?v=mobile1';
-import { PhotoPanel, usePhotos } from './photos.js?v=mobile1';
+import { PhotoPanel, usePhotos } from './photos.js?v=mobile2';
 
 const { createElement: h, useState, useEffect, useCallback, useRef } = React;
 const gift = window.gift;
@@ -124,7 +124,10 @@ function FirstFrame({ useFrame, ready }) {
   return null;
 }
 
-function App({ engine, initialMode }) {
+function App({ engineRequest, initialMode }) {
+  const [engine, setEngine] = useState(null);
+  const [rendered, setRendered] = useState(false);
+  const [upgraded, setUpgraded] = useState(false);
   const [mode, setMode] = useState(initialMode);
   const lite = mode === 'lite';
   const flat = mode === '2d';
@@ -149,20 +152,43 @@ function App({ engine, initialMode }) {
   const formed = state === 'FORMED';
   const toggleTree = () => setState(value => value === 'FORMED' ? 'CHAOS' : 'FORMED');
 
-  const ready = useCallback(() => {
-    gift.controls.then(() => setOpen(true));
-  }, []);
+  // Activate the guide, camera and local photos independently of the 3D download.
+  const ready = useCallback(() => setRendered(true), []);
   useEffect(() => {
-    if (!flat || open) return;
+    gift.controls.then(() => setOpen(true));
+    engineRequest.then(setEngine);
+  }, [engineRequest]);
+  useEffect(() => {
+    if (!flat || rendered) return;
     const frame = requestAnimationFrame(ready);
     return () => cancelAnimationFrame(frame);
-  }, [flat, open, ready]);
+  }, [flat, rendered, ready]);
   React.useLayoutEffect(() => {
     if (!open) return;
-    // The user may have toggled the temporary tree while shaders compiled.
     setState(gift.formed ? 'FORMED' : 'CHAOS');
-    gift.ready();
+    gift.showControls();
   }, [open]);
+  React.useLayoutEffect(() => {
+    if (!open || upgraded) return;
+    gift.formed = formed;
+    if (rendered && grab == null) {
+      gift.ready();
+      setUpgraded(true);
+    }
+  }, [open, rendered, upgraded, formed, grab]);
+  useEffect(() => {
+    if (!open || upgraded || flat) return;
+    const images = photos.urls.slice(0,12).map(url => {
+      const image = new Image();
+      image.src = url;
+      return image;
+    });
+    gift.preview = { images, hand, speed, grabbed, onGrab: setGrab };
+    return () => { gift.preview = null; };
+  }, [open, upgraded, flat, photos.urls]);
+  useEffect(() => {
+    if (!upgraded && grab != null && !photos.items[grab]) setGrab(null);
+  }, [grab, upgraded, photos.items]);
 
   const stopCamera = useCallback((message = '') => {
     setGestureMode('off');
@@ -216,7 +242,7 @@ function App({ engine, initialMode }) {
     return () => window.removeEventListener('keydown', keydown);
   }, [open, flat, guide]);
 
-  const scene = flat ? h(FlatTree, { urls: photos.urls }) :
+  const scene = flat ? h(FlatTree, { urls: photos.urls }) : !renderer ? null :
     h(SceneBoundary, { onFailure: () => { stopCamera(); setMode('2d'); } },
       h(renderer.Canvas, {
         dpr: [1, Math.min(devicePixelRatio || 1, lite || mobile ? 1.25 : 1.5)],
@@ -224,8 +250,8 @@ function App({ engine, initialMode }) {
           stencil: false, preserveDrawingBuffer: false },
         onCreated: ({ gl }) => { if (lite) gl.toneMappingExposure = 1.15; }
       }, h(renderer.Tree, { sceneState: state, rotationSpeed: speed, photoTextures: photos.textures,
-        grabbed: grab, onGrab: setGrab, handRef: hand, lite }),
-      !open && h(FirstFrame, { useFrame: renderer.useFrame, ready }))
+        grabbed: upgraded ? grab : null, onGrab: setGrab, handRef: upgraded ? hand : null, lite }),
+      !rendered && h(FirstFrame, { useFrame: renderer.useFrame, ready }))
     );
 
   const cameraLabel = camera ? '关闭手势和相机' : '开启相机手势控制';
@@ -244,7 +270,7 @@ function App({ engine, initialMode }) {
         className: 'round hand', title: cameraLabel, 'aria-label': cameraLabel, 'aria-pressed': camera,
         'aria-haspopup': camera ? undefined : 'dialog', onClick: toggleGestures
       }, h(HandIcon)),
-      h('p', { className: 'status', role: 'status' }, flat ? '圣诞快乐' : status || '拖动旋转 · 缩放查看'),
+      h('p', { className: 'status', role: 'status' }, flat ? '圣诞快乐' : status || (upgraded ? '拖动旋转 · 缩放查看' : '左右拖动 · 旋转圣诞树')),
       h('button', { className: 'round music', title: musicLabel, 'aria-label': musicLabel,
         'aria-pressed': music.playing, onClick: music.toggle },
         music.playing ? h('span', { className: 'pause' }) : '♪'),
@@ -254,7 +280,7 @@ function App({ engine, initialMode }) {
         'aria-expanded': panel, onClick: () => setPanel(value => !value) },
         h('span', { className: 'plus' }),
         photos.items.length > 0 && h('span', { className: 'count' }, photos.items.length)),
-      panel && h(PhotoPanel, { photos, flat }),
+      panel && h(PhotoPanel, { photos, flat: flat || !upgraded }),
       camera && h('div', { className: 'debug-toggle', onClick: () => {
         if (++debugClicks.current % 3 === 0) setDebug(value => !value);
       } })
@@ -262,12 +288,24 @@ function App({ engine, initialMode }) {
   );
 }
 
+async function loadEngine() {
+  try {
+    return await import('./scene.js?v=mobile2');
+  } catch {
+    // Retry once with a fresh module URL. The canvas remains fully interactive.
+    try { return await import('./scene.js?v=mobile2-retry'); }
+    catch { return null; }
+  }
+}
+
 async function mount() {
   const mode = requestedMode();
-  const engine = mode === '2d' || !supportsWebGL2() ? null : await import('./scene.js?v=mobile1');
+  const flat = mode === '2d' || !supportsWebGL2();
+  const engineRequest = flat ? Promise.resolve(null) : loadEngine();
   await gift.started;
   createRoot(document.getElementById('root')).render(
-    h(SceneBoundary, { onFailure: gift.failed }, h(App, { engine, initialMode: engine ? mode : '2d' }))
+    h(SceneBoundary, { onFailure: gift.failed },
+      h(App, { engineRequest, initialMode: flat ? '2d' : mode }))
   );
 }
 

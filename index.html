@@ -15,10 +15,10 @@
     <meta property="og:image" content="https://wh1687911519.github.io/share-1200x630.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <link rel="modulepreload" href="./app.js?v=mobile1" />
+    <link rel="modulepreload" href="./app.js?v=mobile2" />
     <link rel="modulepreload" href="./core.js?v=mobile1" />
     <link rel="modulepreload" href="./gestures.js?v=mobile1" />
-    <link rel="modulepreload" href="./photos.js?v=mobile1" />
+    <link rel="modulepreload" href="./photos.js?v=mobile2" />
     <style>
       :root {
         color-scheme: dark;
@@ -109,7 +109,7 @@
         --edge: 1px solid rgba(255,214,130,.44);
         position: fixed; inset: 0; overflow: hidden;
       }
-      main { background: #03060f }
+      main { position: absolute; background: #03060f }
       .scene { position: absolute; inset: 0; z-index: 1 }
       .camera { position: absolute; width: 1px; opacity: 0; pointer-events: none }
       .debug { position: absolute; top: 0; right: 0; width: min(60vw,320px); transform: scaleX(-1); z-index: 15; pointer-events: none }
@@ -295,19 +295,23 @@
         started: new Promise(resolve => { start = resolve; }),
         controls: new Promise(resolve => { reveal = resolve; }),
         failed() {
+          if (!layer.isConnected) return;
           tools.querySelector('.status')?.remove();
           retry.hidden = false;
         },
-        ready() {
-          if (layer.classList.contains('ready')) return;
+        showControls() {
           tools.hidden = true;
           player.removeEventListener('play', syncMusic);
           player.removeEventListener('pause', syncMusic);
+        },
+        ready() {
+          if (layer.classList.contains('ready')) return;
           layer.classList.add('ready');
           layer.setAttribute('aria-hidden', 'true');
           setTimeout(() => {
             stopTree?.();
             stopTree = null;
+            gift.preview = null;
             layer.remove();
           }, reduced ? 0 : 560);
         }
@@ -351,7 +355,7 @@
         }
         for (let i=0; i<86; i++) snow.push([rand(),rand(),.04+rand()*.12,.6+rand()*1.3]);
         let width, height, radius, top, span, unit, yaw = 0, zoom = 1;
-        let drag = null, last = 0, frame, spread = reduced && gift.formed ? 0 : 1;
+        let drag = null, downX, downY, last = 0, frame, spread = reduced && gift.formed ? 0 : 1;
         const resize = () => {
           const scale = Math.min(devicePixelRatio || 1, 1.5);
           width = scene.clientWidth; height = scene.clientHeight;
@@ -365,7 +369,8 @@
         window.addEventListener('resize', resize);
         scene.onpointerdown = event => {
           scene.setPointerCapture(event.pointerId);
-          drag = event.clientX;
+          downX = drag = event.clientX;
+          downY = event.clientY;
         };
         scene.onpointermove = event => {
           if (drag == null) return;
@@ -374,13 +379,74 @@
         };
         scene.onlostpointercapture = () => { drag = null; };
         scene.onwheel = event => { zoom = Math.min(1.4,Math.max(.7,zoom-event.deltaY*.001)); };
+        // The UI connects to this canvas as soon as the small modules arrive.
+        // Keep photos interactive even when the WebGL download stalls.
+        let frames = [], wasPinching = false;
+        function pick(x, y, limit) {
+          let index = null;
+          for (const photo of frames) {
+            const distance = Math.hypot(photo.x - x, photo.y - y);
+            if (distance < limit) { index = photo.index; limit = distance; }
+          }
+          return index;
+        }
+        scene.onpointerup = event => {
+          const preview = gift.preview;
+          if (!preview || Math.hypot(event.clientX-downX, event.clientY-downY) > 8) return;
+          preview.onGrab(preview.grabbed.current == null ? pick(event.clientX,event.clientY,48) : null);
+        };
+        function drawPhotos(cx,time) {
+          const preview = gift.preview;
+          if (!preview) return;
+          const { images, hand, grabbed, onGrab } = preview;
+          const point = hand.current;
+          const pinch = Boolean(point?.pinch);
+          frames = [];
+          ctx.save();
+          ctx.shadowColor = '#ffb3319c';
+          ctx.shadowBlur = 10;
+          function paint(image,x,y,size) {
+            if (!image.naturalWidth) return;
+            const side = Math.min(image.naturalWidth,image.naturalHeight);
+            ctx.fillStyle = '#fff1c9';
+            ctx.fillRect(x-size/2-2,y-size/2-2,size+4,size+5);
+            ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,
+              side,side,x-size/2,y-size/2,size,size);
+          }
+          const size = Math.max(34, Math.min(66, width*.118, height*.10));
+          images.forEach((image,index) => {
+            const angle = index*2.40 + yaw;
+            const t = (index+.5)/images.length;
+            const orbit = Math.min(width*.39,radius*(.79+t*.95));
+            const x = cx + orbit*Math.cos(angle);
+            const y = top + span*(.07+.86*t) + Math.sin(angle+time*.35)*span*.058;
+            frames.push({x,y,index});
+            if (index !== grabbed.current) paint(image,x,y,size*(.89+.13*Math.sin(angle)));
+          });
+          if (pinch && !wasPinching && gift.formed) {
+            onGrab(pick(point.x*width,point.y*height,Math.min(width,height)*.32));
+          } else if (!pinch && wasPinching) onGrab(null);
+          wasPinching = pinch;
+          if (grabbed.current != null && images[grabbed.current]) {
+            const side = Math.min(width,height)*.55;
+            const clamp = (v,length) => Math.min(length-side/2-5, Math.max(side/2+5, v));
+            const x = pinch ? clamp(point.x*width,width) : cx;
+            const y = pinch ? clamp(point.y*height,height) : height/2;
+            paint(images[grabbed.current],x,y,side);
+          }
+          ctx.restore();
+        }
         const born = performance.now();
         function draw(now) {
           frame = requestAnimationFrame(draw);
           if (last && now-last < 32) return;
           const dt = Math.min(.06, (now-last)*.001), time = (now-born)*.001;
           last = now;
-          if (drag == null && !reduced) yaw += dt * .22;
+          const speed = gift.preview?.speed.current || 0;
+          if (drag == null && gift.preview?.grabbed.current == null) {
+            if (speed) yaw -= dt*60*speed;
+            else if (!reduced) yaw += dt*.22;
+          }
           const target = gift.formed ? 0 : 1;
           if (reduced) spread = target;
           else if (skip || time > .38) spread += (target-spread)*(1-Math.exp(-3.5*dt));
@@ -414,6 +480,7 @@
           }
           ctx.closePath(); ctx.fill();
           ctx.globalCompositeOperation = 'source-over';
+          if (gift.preview) drawPhotos(cx,pulse);
         }
         draw(born);
         return () => {
@@ -486,19 +553,10 @@
         full.src = matchMedia('(pointer: coarse), (max-width: 600px)').matches
           ? './envelope-mobile.webp' : './envelope.webp';
       }
-      // Start the large download alongside the UI modules on 3D-capable browsers.
-      // Loading this file never delays the envelope tap or animation.
-      if (!params.has('2d') && window.WebGL2RenderingContext) {
-        const link = document.createElement('link');
-        link.rel = 'modulepreload';
-        link.href = './scene.js?v=mobile1';
-        link.fetchPriority = 'low';
-        document.head.append(link);
-      }
       return gift;
     })();
 
     </script>
-    <script type="module" async src="./app.js?v=mobile1" onerror="window.gift.failed()"></script>
+    <script type="module" async src="./app.js?v=mobile2" onerror="window.gift.failed()"></script>
   </body>
 </html>

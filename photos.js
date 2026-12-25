@@ -35,6 +35,9 @@ export function usePhotos(renderer) {
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
   const generation = useRef(0);
+  // A photo may finish saving while the 3D engine is arriving.
+  const currentRenderer = useRef(renderer);
+  currentRenderer.current = renderer;
   const placeholder = useMemo(() => {
     if (!renderer) return null;
     const texture = renderer.defaultPhoto();
@@ -43,6 +46,7 @@ export function usePhotos(renderer) {
   }, [renderer]);
   const refresh = useCallback(async () => {
     const current = ++generation.current;
+    const renderer = currentRenderer.current;
     try {
       const rows = await loadPhotos();
       const next = await Promise.all(rows.map(async row => {
@@ -55,7 +59,7 @@ export function usePhotos(renderer) {
     } catch {
       setError('暂时无法读取本机照片，请重新加载。');
     }
-  }, [renderer]);
+  }, []);
   useEffect(() => {
     refresh();
     return () => {
